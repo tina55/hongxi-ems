@@ -21,6 +21,7 @@ import AlarmConfig from "@/pages/Alarm/AlarmConfig";
 import HistoryData from "@/pages/Realtime/HistoryData";
 import EnergyReport from "@/pages/Report/EnergyReport";
 import ManualEntry from "@/pages/Report/ManualEntry";
+import MobileEnergyReport from "@/pages/Report/MobileEnergyReport";
 import Cockpit from "@/pages/Cockpit";
 
 export default function App() {
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/alarm/history" element={<HistoryAlarm />} />
           <Route path="/alarm/config" element={<AlarmConfig />} />
           <Route path="/report/energy" element={<EnergyReport />} />
+          <Route path="/report/mobile-energy" element={<MobileEnergyReport />} />
           <Route path="/report/manual" element={<ManualEntry />} />
         </Route>
       </Routes>

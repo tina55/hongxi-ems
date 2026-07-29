@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Search, Download, Calendar, ArrowUpDown } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, Download, Calendar, ArrowUpDown, Smartphone } from 'lucide-react';
 
 const nodeAttributes = [
   { value: 'all', label: '全部' },
@@ -72,6 +73,7 @@ const reportData: ReportData[] = [
 ];
 
 export default function EnergyReport() {
+  const navigate = useNavigate();
   const [selectedNodeAttribute, setSelectedNodeAttribute] = useState('workshop');
   const [nodeNameFilter, setNodeNameFilter] = useState('');
   const [selectedDateType, setSelectedDateType] = useState('day');
@@ -98,17 +100,14 @@ export default function EnergyReport() {
 
   const filteredData = useMemo(() => {
     let result = reportData;
-    // 按节点属性筛选
     if (selectedNodeAttribute !== 'all') {
       const targetAttr = nodeAttributes.find(a => a.value === selectedNodeAttribute)?.label;
       result = result.filter(item => item.nodeAttribute === targetAttr);
     }
-    // 按日期筛选
     if (selectedDate) {
       const dateStr = selectedDate.replace(/-/g, '/').replace(/\/0/g, '/');
       result = result.filter(item => item.date === dateStr);
     }
-    // 按节点名称筛选
     if (nodeNameFilter.trim()) {
       const keyword = nodeNameFilter.trim().toLowerCase();
       result = result.filter(item => item.nodeName.toLowerCase().includes(keyword));
@@ -144,6 +143,13 @@ export default function EnergyReport() {
               <h1 className="text-xl font-bold text-gray-800">用能报表</h1>
               <p className="text-sm text-gray-500 mt-1">按能源节点统计用能数据</p>
             </div>
+            <button
+              onClick={() => navigate('/report/mobile-energy')}
+              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#10469c] bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+            >
+              <Smartphone className="w-4 h-4" />
+              移动端预览
+            </button>
           </div>
 
           <div className="flex items-center gap-3 mb-6 flex-wrap">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Upload, Download, Trash2, X, Edit2, Settings } from 'lucide-react';
+import { Plus, Upload, Download, Trash2, X } from 'lucide-react';
 
 interface MeterItem {
   id: string;
@@ -9,17 +9,18 @@ interface MeterItem {
   meterModel: string;
   meterCode: string;
   meterUniqueId: string;
+  isCumulative: boolean;
 }
 
 const meterData: MeterItem[] = [
-  { id: '1', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56910', meterUniqueId: '12107210930028_1' },
-  { id: '2', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56911', meterUniqueId: '12107210930028_2' },
-  { id: '3', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56912', meterUniqueId: '12107210930028_3' },
-  { id: '4', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56913', meterUniqueId: '12107210930028_4' },
-  { id: '5', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56914', meterUniqueId: '12107210930028_5' },
-  { id: '6', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56915', meterUniqueId: '12107210930028_6' },
-  { id: '7', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56916', meterUniqueId: '12107210930028_7' },
-  { id: '8', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56917', meterUniqueId: '12107210930028_8' },
+  { id: '1', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56910', meterUniqueId: '12107210930028_1', isCumulative: true },
+  { id: '2', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56911', meterUniqueId: '12107210930028_2', isCumulative: true },
+  { id: '3', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56912', meterUniqueId: '12107210930028_3', isCumulative: false },
+  { id: '4', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56913', meterUniqueId: '12107210930028_4', isCumulative: true },
+  { id: '5', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56914', meterUniqueId: '12107210930028_5', isCumulative: false },
+  { id: '6', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56915', meterUniqueId: '12107210930028_6', isCumulative: true },
+  { id: '7', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56916', meterUniqueId: '12107210930028_7', isCumulative: true },
+  { id: '8', circuitName: '海荣空调面...', currentRatio: '1', voltageRatio: '1', meterModel: 'HRJN-2010C', meterCode: 'k56917', meterUniqueId: '12107210930028_8', isCumulative: false },
 ];
 
 const meterModelOptions = [
@@ -59,7 +60,6 @@ export default function MeterManagement() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  // 测点配置弹窗状态
   const [tagModalVisible, setTagModalVisible] = useState(false);
   const [currentMeterName, setCurrentMeterName] = useState('');
   const [tagSearchName, setTagSearchName] = useState('');
@@ -74,6 +74,7 @@ export default function MeterManagement() {
     voltageRatio: '1',
     currentRatio: '1',
     offlineAlarm: false,
+    isCumulative: false,
     installImage: '',
     remark: '',
   });
@@ -87,6 +88,7 @@ export default function MeterManagement() {
       voltageRatio: '1',
       currentRatio: '1',
       offlineAlarm: false,
+      isCumulative: false,
       installImage: '',
       remark: '',
     });
@@ -102,6 +104,7 @@ export default function MeterManagement() {
       voltageRatio: item.voltageRatio,
       currentRatio: item.currentRatio,
       offlineAlarm: false,
+      isCumulative: item.isCumulative,
       installImage: '',
       remark: '',
     });
@@ -196,11 +199,12 @@ export default function MeterManagement() {
                   <th className="px-4 py-3 text-left text-sm font-medium">仪表型号</th>
                   <th className="px-4 py-3 text-left text-sm font-medium">仪表代号</th>
                   <th className="px-4 py-3 text-left text-sm font-medium">仪表唯一编号</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium">是否累积值</th>
                   <th className="px-4 py-3 text-left text-sm font-medium w-32">操作</th>
                 </tr>
               </thead>
               <tbody>
-                {meterData.map((item, index) => (
+                {meterData.map((item) => (
                   <tr
                     key={item.id}
                     className={`border-b border-gray-100 hover:bg-gray-50 transition-colors ${
@@ -230,6 +234,11 @@ export default function MeterManagement() {
                         <span className="w-4 h-4 rounded border border-gray-300 flex items-center justify-center text-gray-400 text-xs">⧉</span>
                         {item.meterUniqueId}
                       </div>
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${item.isCumulative ? 'text-green-600 bg-green-50' : 'text-gray-500 bg-gray-50'}`}>
+                        {item.isCumulative ? '是' : '否'}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -398,7 +407,35 @@ export default function MeterManagement() {
                       onChange={() => setFormData(prev => ({ ...prev, offlineAlarm: false }))}
                       className="w-4 h-4 text-[#10469c]"
                     />
-                    <span className="text-sm text-[#10469c]">否</span>
+                    <span className="text-sm text-gray-700">否</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-4">
+                <label className="w-32 pt-2 text-right text-sm font-medium text-gray-700">
+                  <span className="text-red-500 mr-1">*</span>是否累积值
+                </label>
+                <div className="flex items-center gap-6 pt-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="isCumulative"
+                      checked={formData.isCumulative === true}
+                      onChange={() => setFormData(prev => ({ ...prev, isCumulative: true }))}
+                      className="w-4 h-4 text-[#10469c]"
+                    />
+                    <span className="text-sm text-gray-700">是</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="isCumulative"
+                      checked={formData.isCumulative === false}
+                      onChange={() => setFormData(prev => ({ ...prev, isCumulative: false }))}
+                      className="w-4 h-4 text-[#10469c]"
+                    />
+                    <span className="text-sm text-gray-700">否</span>
                   </label>
                 </div>
               </div>
@@ -446,7 +483,6 @@ export default function MeterManagement() {
         </div>
       )}
 
-      {/* 测点配置弹窗 */}
       {tagModalVisible && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg w-full max-w-5xl shadow-xl max-h-[90vh] overflow-y-auto">
@@ -456,8 +492,7 @@ export default function MeterManagement() {
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
-            
-            {/* 搜索和操作栏 */}
+
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
@@ -515,7 +550,6 @@ export default function MeterManagement() {
               </div>
             </div>
 
-            {/* 标签列表 */}
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -596,7 +630,6 @@ export default function MeterManagement() {
               </table>
             </div>
 
-            {/* 分页 */}
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
               <div className="text-sm text-gray-500">
                 已选择 <span className="text-[#10469c] font-medium">{selectedTagIds.length}</span> 项，共 <span className="font-medium text-gray-700">{tagData.length}</span> 条
