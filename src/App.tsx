@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { Layout } from "@/components/Layout/Layout";
 import Dashboard from "@/pages/Dashboard/index";
 import ElectricOverview from "@/pages/Electric/Overview";
@@ -22,7 +23,9 @@ import HistoryData from "@/pages/Realtime/HistoryData";
 import EnergyReport from "@/pages/Report/EnergyReport";
 import ManualEntry from "@/pages/Report/ManualEntry";
 import MobileEnergyReport from "@/pages/Report/MobileEnergyReport";
-import Cockpit from "@/pages/Cockpit";
+
+// 驾驶舱页面体积较大（嵌入 Axure 原型），使用懒加载分割代码块
+const Cockpit = lazy(() => import("@/pages/Cockpit"));
 
 export default function App() {
   return (
@@ -31,7 +34,14 @@ export default function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route element={<Layout />}>
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/cockpit" element={<Cockpit />} />
+          <Route
+            path="/cockpit"
+            element={
+              <Suspense fallback={<div className="flex items-center justify-center h-screen text-gray-400">加载中…</div>}>
+                <Cockpit />
+              </Suspense>
+            }
+          />
           <Route path="/electric/overview" element={<ElectricOverview />} />
           <Route path="/electric/yoy" element={<YoyAnalysis />} />
           <Route path="/electric/mom" element={<MomAnalysis />} />

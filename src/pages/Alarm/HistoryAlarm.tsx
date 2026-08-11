@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, RotateCcw, Send, XCircle, CheckCircle, Clock } from 'lucide-react';
+import { Search, RotateCcw, Send, XCircle } from 'lucide-react';
 
 interface AlarmItem {
   id: string;
@@ -14,8 +14,6 @@ interface AlarmItem {
   pushPerson: string;
   pushStatus: 'success' | 'failed';
   confirmed: boolean;
-  status: 'alarm' | 'recovered';
-  recoverTime?: string;
   confirmTime?: string;
   confirmPerson?: string;
 }
@@ -34,8 +32,6 @@ const historyAlarms: AlarmItem[] = [
     pushPerson: '系统管理员',
     pushStatus: 'success',
     confirmed: true,
-    status: 'recovered',
-    recoverTime: '2026-07-16 19:45:30',
     confirmTime: '2026-07-16 18:35:00',
     confirmPerson: '系统管理员',
   },
@@ -52,8 +48,6 @@ const historyAlarms: AlarmItem[] = [
     pushPerson: '审计管理员',
     pushStatus: 'success',
     confirmed: true,
-    status: 'recovered',
-    recoverTime: '2026-07-16 16:30:00',
     confirmTime: '2026-07-16 15:25:00',
     confirmPerson: '值班长',
   },
@@ -70,8 +64,6 @@ const historyAlarms: AlarmItem[] = [
     pushPerson: '运维工程师',
     pushStatus: 'failed',
     confirmed: true,
-    status: 'recovered',
-    recoverTime: '2026-07-15 11:20:00',
     confirmTime: '2026-07-15 10:20:00',
     confirmPerson: '运维工程师',
   },
@@ -88,8 +80,6 @@ const historyAlarms: AlarmItem[] = [
     pushPerson: '安全管理员',
     pushStatus: 'success',
     confirmed: true,
-    status: 'recovered',
-    recoverTime: '2026-07-14 23:00:00',
     confirmTime: '2026-07-14 22:15:00',
     confirmPerson: '安全管理员',
   },
@@ -106,8 +96,6 @@ const historyAlarms: AlarmItem[] = [
     pushPerson: '值班长',
     pushStatus: 'success',
     confirmed: true,
-    status: 'recovered',
-    recoverTime: '2026-07-13 10:30:00',
     confirmTime: '2026-07-13 09:10:00',
     confirmPerson: '值班长',
   },
@@ -144,16 +132,6 @@ export default function HistoryAlarm() {
     if (level === '严重') return 'text-red-600 bg-red-100';
     if (level === '紧急') return 'text-orange-600 bg-orange-100';
     return 'text-blue-600 bg-blue-100';
-  };
-
-  const getStatusClass = (status: string) => {
-    if (status === 'alarm') return 'text-red-500 bg-red-50';
-    return 'text-green-500 bg-green-50';
-  };
-
-  const getStatusText = (status: string) => {
-    if (status === 'alarm') return '告警中';
-    return '已恢复';
   };
 
   const getPushStatusClass = (status: string) => {
@@ -263,7 +241,7 @@ export default function HistoryAlarm() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[1800px]">
+            <table className="w-full text-sm min-w-[1600px]">
               <thead>
                 <tr className="bg-gray-100">
                   <th className="px-3 py-3 text-center w-10 whitespace-nowrap">
@@ -271,7 +249,6 @@ export default function HistoryAlarm() {
                   </th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">序号</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">告警时间</th>
-                  <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">恢复时间</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">告警名称</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">告警类型</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">告警级别</th>
@@ -280,7 +257,6 @@ export default function HistoryAlarm() {
                   <th className="px-3 py-3 text-left font-semibold text-gray-700 whitespace-nowrap">告警描述</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">推送人员</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">推送状态</th>
-                  <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">告警状态</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">确认时间</th>
                   <th className="px-3 py-3 text-center font-semibold text-gray-700 whitespace-nowrap">确认人</th>
                 </tr>
@@ -293,7 +269,6 @@ export default function HistoryAlarm() {
                     </td>
                     <td className="px-3 py-3 text-center text-gray-600 whitespace-nowrap">{item.index}</td>
                     <td className="px-3 py-3 text-center text-gray-600 whitespace-nowrap">{item.alarmTime}</td>
-                    <td className="px-3 py-3 text-center text-gray-600 whitespace-nowrap">{item.recoverTime}</td>
                     <td className="px-3 py-3 text-center text-gray-800 font-medium whitespace-nowrap">{item.alarmName}</td>
                     <td className="px-3 py-3 text-center text-gray-600 whitespace-nowrap">{item.alarmType}</td>
                     <td className="px-3 py-3 text-center whitespace-nowrap">
@@ -311,12 +286,6 @@ export default function HistoryAlarm() {
                       <span className={`px-2 py-1 rounded text-xs font-medium inline-flex items-center gap-1 ${getPushStatusClass(item.pushStatus)}`}>
                         {item.pushStatus === 'success' ? <Send className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                         {getPushStatusText(item.pushStatus)}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <span className={`px-2 py-1 rounded text-xs font-medium inline-flex items-center gap-1 ${getStatusClass(item.status)}`}>
-                        {item.status === 'alarm' ? <Clock className="w-3 h-3" /> : <CheckCircle className="w-3 h-3" />}
-                        {getStatusText(item.status)}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-center text-gray-600 whitespace-nowrap">{item.confirmTime}</td>
