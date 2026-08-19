@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Plus, Save, Calendar, Trash2, Edit2, X, ChevronDown } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Plus, Save, Calendar, Trash2, Edit2, X, ChevronDown, Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle2 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 interface EntryData {
   id: string;
@@ -34,6 +35,14 @@ interface ModalState {
   entry: EntryData;
 }
 
+interface ImportState {
+  show: boolean;
+  file: File | null;
+  previewData: Array<{ row: number; date: string; energyType: string; location: string; meterReading: string; consumption: string; valid: boolean; errorMsg?: string }>;
+  step: 'upload' | 'preview';
+  importing: boolean;
+}
+
 const emptyEntry: EntryData = {
   id: '',
   date: '',
@@ -43,6 +52,14 @@ const emptyEntry: EntryData = {
   consumption: ''
 };
 
+const emptyImport: ImportState = {
+  show: false,
+  file: null,
+  previewData: [],
+  step: 'upload',
+  importing: false
+};
+
 export default function ManualEntry() {
   const [entries, setEntries] = useState<EntryData[]>(mockData);
   const [modalState, setModalState] = useState<ModalState>({
@@ -50,6 +67,8 @@ export default function ManualEntry() {
     isEdit: false,
     entry: { ...emptyEntry }
   });
+  const [importState, setImportState] = useState<ImportState>({ ...emptyImport });
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAdd = () => {
     setModalState({
@@ -121,6 +140,130 @@ export default function ManualEntry() {
     return locationOptions.find(l => l.value === value)?.label || value;
   };
 
+  const getLocationValue = (label: string) => {
+    return locationOptions.find(l => l.label === label)?.value || '';
+  };
+
+  const getEnergyValue = (label: string) => {
+    return energyTypeOptions.find(e => e.label === label)?.value || '';
+  };
+
+  const handleDownloadTemplate = () => {
+    const wsData = [
+      ['日期', '能源类型', '区域位置', '今日读数', '日消耗量'],
+      ['2026-07-02', '天然气', '涂装车间', '125680.5', '356.8'],
+      ['2026-07-02', '天然气', '面漆线区', '126037.3', '385.2'],
+      ['2026-07-02', '天然气', '电泳区', '126422.5', '412.7'],
+      ['2026-07-01', '天然气', '涂装车间', '126789.3', '398.1'],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 12 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '手工录入模板');
+    XLSX.writeFile(wb, '手工录入模板.xlsx');
+  };
+
+  const handleImportClick = () => {
+    setImportState({ ...emptyImport, show: true });
+  };
+
+  const handleImportClose = () => {
+    setImportState({ ...emptyImport });
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    parseAndPreview(file);
+  };
+
+  const parseAndPreview = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const data = new Uint8Array(evt.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json<any>(sheet, { header: 1, defval: '' });
+
+        const previewRows: ImportState['previewData'] = [];
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || r.length === 0) continue;
+          const date = String(r[0] || '').trim();
+          const energyLabel = String(r[1] || '').trim();
+          const locationLabel = String(r[2] || '').trim();
+          const meterReading = String(r[3] || '').trim();
+          const consumption = String(r[4] || '').trim();
+          const energyValue = getEnergyValue(energyLabel);
+          const locationValue = getLocationValue(locationLabel);
+          const valid = date && energyValue && locationValue && meterReading && consumption;
+          let errorMsg = '';
+          if (!date) errorMsg = '缺少日期';
+          else if (!energyValue) errorMsg = `能源类型"${energyLabel}"无效`;
+          else if (!locationValue) errorMsg = `区域"${locationLabel}"无效`;
+          else if (!meterReading) errorMsg = '缺少读数';
+          else if (!consumption) errorMsg = '缺少消耗量';
+
+          previewRows.push({
+            row: i,
+            date: parseDate(date),
+            energyType: energyValue,
+            location: locationValue,
+            meterReading,
+            consumption,
+            valid,
+            errorMsg
+          });
+        }
+
+        setImportState(prev => ({
+          ...prev,
+          file,
+          previewData: previewRows,
+          step: 'preview'
+        }));
+      } catch {
+        alert('文件解析失败，请确保上传的是有效的Excel文件');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const parseDate = (val: string): string => {
+    if (!val) return '';
+    const d = new Date(val);
+    if (!isNaN(d.getTime())) {
+      return d.toISOString().slice(0, 10);
+    }
+    return val;
+  };
+
+  const handleConfirmImport = () => {
+    const validRows = importState.previewData.filter(r => r.valid);
+    if (validRows.length === 0) {
+      alert('没有可导入的有效数据');
+      return;
+    }
+    setImportState(prev => ({ ...prev, importing: true }));
+    const newEntries: EntryData[] = validRows.map(r => ({
+      id: Date.now().toString() + '-' + r.row,
+      date: r.date,
+      energyType: r.energyType,
+      location: r.location,
+      meterReading: r.meterReading,
+      consumption: r.consumption
+    }));
+    setTimeout(() => {
+      setEntries(prev => [...prev, ...newEntries]);
+      setImportState({ ...emptyImport });
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      alert(`成功导入 ${newEntries.length} 条记录`);
+    }, 300);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="p-6">
@@ -130,13 +273,22 @@ export default function ManualEntry() {
               <h1 className="text-xl font-bold text-gray-800">手工录入（宏奥）</h1>
               <p className="text-sm text-gray-500 mt-1">录入能源每日数据</p>
             </div>
-            <button
-              onClick={handleAdd}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#10469c] rounded-md hover:bg-[#0d3a80] transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              添加记录
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleImportClick}
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+              >
+                <Upload className="w-4 h-4" />
+                导入报表
+              </button>
+              <button
+                onClick={handleAdd}
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#10469c] rounded-md hover:bg-[#0d3a80] transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                添加记录
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -288,6 +440,148 @@ export default function ManualEntry() {
                 <Save className="w-4 h-4" />
                 保存
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {importState.show && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={handleImportClose}>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl mx-4 max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+              <h2 className="text-lg font-semibold text-gray-800">导入报表</h2>
+              <button onClick={handleImportClose} className="p-1.5 rounded-md hover:bg-gray-100 transition-colors">
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              {importState.step === 'upload' ? (
+                <div>
+                  <div
+                    className="border-2 border-dashed border-gray-300 rounded-lg p-10 text-center hover:border-[#10469c] transition-colors cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <FileSpreadsheet className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-base font-medium text-gray-700 mb-1">点击上传Excel文件</p>
+                    <p className="text-sm text-gray-500">支持 .xlsx / .xls 格式，或拖拽文件到此区域</p>
+                    <p className="text-xs text-gray-400 mt-3">
+                      表头：日期 / 能源类型 / 区域位置 / 今日读数 / 日消耗量
+                    </p>
+                  </div>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".xlsx,.xls"
+                    className="hidden"
+                    onChange={handleFileSelect}
+                  />
+
+                  <div className="mt-4 flex items-center justify-center">
+                    <button
+                      onClick={handleDownloadTemplate}
+                      className="flex items-center gap-1.5 px-4 py-2 text-sm text-[#10469c] bg-[#10469c]/5 border border-[#10469c]/20 rounded-md hover:bg-[#10469c]/10 transition-colors"
+                    >
+                      <Download className="w-4 h-4" />
+                      下载导入模板
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="mb-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="font-medium text-gray-700">{importState.file?.name}</span>
+                      <span className="text-gray-400">共 {importState.previewData.length} 条，</span>
+                      <span className="text-green-600 font-medium">
+                        {importState.previewData.filter(r => r.valid).length} 条有效
+                      </span>
+                      {importState.previewData.some(r => !r.valid) && (
+                        <span className="text-red-500 font-medium">
+                          {importState.previewData.filter(r => !r.valid).length} 条无效
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => {
+                        setImportState(prev => ({ ...prev, step: 'upload', file: null, previewData: [] }));
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      className="text-sm text-gray-500 hover:text-[#10469c] transition-colors"
+                    >
+                      重新选择文件
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto border border-gray-200 rounded-lg max-h-[400px]">
+                    <table className="w-full text-sm">
+                      <thead className="sticky top-0">
+                        <tr className="bg-gray-50">
+                          <th className="px-3 py-2 text-center font-medium text-gray-600 w-12">行</th>
+                          <th className="px-3 py-2 text-center font-medium text-gray-600">日期</th>
+                          <th className="px-3 py-2 text-center font-medium text-gray-600">能源类型</th>
+                          <th className="px-3 py-2 text-center font-medium text-gray-600">区域位置</th>
+                          <th className="px-3 py-2 text-center font-medium text-gray-600">今日读数</th>
+                          <th className="px-3 py-2 text-center font-medium text-gray-600">日消耗量</th>
+                          <th className="px-3 py-2 text-center font-medium text-gray-600 w-20">状态</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {importState.previewData.map((row) => (
+                          <tr key={row.row} className={`border-t border-gray-100 ${row.valid ? '' : 'bg-red-50'}`}>
+                            <td className="px-3 py-2 text-center text-gray-500">{row.row}</td>
+                            <td className="px-3 py-2 text-center text-gray-800">{row.date}</td>
+                            <td className="px-3 py-2 text-center text-gray-800">
+                              {getEnergyLabel(row.energyType)}
+                            </td>
+                            <td className="px-3 py-2 text-center text-gray-800">
+                              {getLocationLabel(row.location)}
+                            </td>
+                            <td className="px-3 py-2 text-center font-mono text-gray-800">{row.meterReading}</td>
+                            <td className="px-3 py-2 text-center font-mono text-gray-800">{row.consumption}</td>
+                            <td className="px-3 py-2 text-center">
+                              {row.valid ? (
+                                <span className="inline-flex items-center gap-1 text-green-600 text-xs">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  有效
+                                </span>
+                              ) : (
+                                <span
+                                  className="inline-flex items-center gap-1 text-red-500 text-xs"
+                                  title={row.errorMsg}
+                                >
+                                  <AlertCircle className="w-3.5 h-3.5" />
+                                  无效
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+              <button
+                onClick={handleImportClose}
+                className="px-4 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"
+              >
+                取消
+              </button>
+              {importState.step === 'preview' && (
+                <button
+                  onClick={handleConfirmImport}
+                  disabled={importState.importing || importState.previewData.filter(r => r.valid).length === 0}
+                  className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#10469c] rounded-md hover:bg-[#0d3a80] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Upload className="w-4 h-4" />
+                  {importState.importing ? '导入中...' : `确认导入 (${importState.previewData.filter(r => r.valid).length})`}
+                </button>
+              )}
             </div>
           </div>
         </div>

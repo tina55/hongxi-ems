@@ -1,5 +1,5 @@
 export interface EnergyStats {
-  type: 'electric' | 'water' | 'gas' | 'compressedAir' | 'heat';
+  type: 'electric' | 'water' | 'gas' | 'compressedAir' | 'heat' | 'co2' | 'argon' | 'energyMeter';
   current: number;
   previous: number;
   changePercent: number;

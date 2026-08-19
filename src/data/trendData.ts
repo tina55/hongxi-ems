@@ -139,7 +139,7 @@ export const waterMomData: TrendData[] = generateDailyData(1200, 150).map((item,
   compareValue: item.value * (0.92 + Math.random() * 0.15)
 }));
 
-export const dashboardTrendData: Array<{ time: string; electric: number; water: number; gas: number; compressedAir: number; co2: number; argon: number; heat: number }> = [];
+export const dashboardTrendData: Array<{ time: string; electric: number; water: number; gas: number; compressedAir: number; co2: number; argon: number; energyMeter: number }> = [];
 for (let i = 1; i <= 30; i++) {
   const day = i.toString().padStart(2, '0');
   dashboardTrendData.push({
@@ -150,11 +150,11 @@ for (let i = 1; i <= 30; i++) {
     compressedAir: Math.round((8500 + Math.random() * 1200) * 100) / 100,
     co2: Math.round((320 + Math.random() * 50) * 100) / 100,
     argon: Math.round((450 + Math.random() * 80) * 100) / 100,
-    heat: Math.round((1250 + Math.random() * 200) * 100) / 100
+    energyMeter: Math.round((1250 + Math.random() * 200) * 100) / 100
   });
 }
 
-export const powerCurveData: Array<{ time: string; electric: number; water: number; gas: number; compressedAir: number; co2: number; argon: number; heat: number }> = [];
+export const powerCurveData: Array<{ time: string; electric: number; water: number; gas: number; compressedAir: number; co2: number; argon: number; energyMeter: number }> = [];
 for (let i = 0; i < 24; i++) {
   const hour = i.toString().padStart(2, '0') + ':00';
   powerCurveData.push({
@@ -165,15 +165,15 @@ for (let i = 0; i < 24; i++) {
     compressedAir: Math.round((120 + Math.random() * 40) * 10) / 10,
     co2: Math.round((15 + Math.random() * 5) * 10) / 10,
     argon: Math.round((8 + Math.random() * 3) * 10) / 10,
-    heat: Math.round((25 + Math.random() * 10) * 10) / 10
+    energyMeter: Math.round((25 + Math.random() * 10) * 10) / 10
   });
 }
 
 export const workshopEnergyData: Record<string, { today: Record<string, number>; month: Record<string, number>; year: Record<string, number> }> = {
   paintShop: {
-    today: { electric: 35200, water: 280, gas: 680, compressedAir: 2200, heat: 320 },
-    month: { electric: 980000, water: 8200, gas: 19800, compressedAir: 65000, heat: 9500 },
-    year: { electric: 11500000, water: 98000, gas: 235000, compressedAir: 780000, heat: 112000 }
+    today: { electric: 35200, water: 280, gas: 680, compressedAir: 2200, energyMeter: 320 },
+    month: { electric: 980000, water: 8200, gas: 19800, compressedAir: 65000, energyMeter: 9500 },
+    year: { electric: 11500000, water: 98000, gas: 235000, compressedAir: 780000, energyMeter: 112000 }
   },
   cncShop: {
     today: { electric: 42500, compressedAir: 1800, co2: 95 },
@@ -204,3 +204,50 @@ export const workshopDistributionData: Array<{ name: string; value: number; perc
   { name: '集成车间', value: 120000, percent: 14 },
   { name: 'V80车间', value: 80000, percent: 9 }
 ];
+
+// 按能源类型划分的车间能耗分布（月维度）
+export const workshopDistributionByEnergy: Record<string, Array<{ name: string; value: number; percent: number; unit: string }>> = {
+  electric: [
+    { name: '数控车间', value: 1200000, percent: 33.5, unit: 'kWh' },
+    { name: '涂装车间', value: 980000, percent: 27.4, unit: 'kWh' },
+    { name: '冲压车间', value: 520000, percent: 14.5, unit: 'kWh' },
+    { name: '集成车间', value: 715000, percent: 20.0, unit: 'kWh' },
+    { name: 'V80车间',   value: 365000, percent: 10.2, unit: 'kWh' }
+  ],
+  water: [
+    { name: '涂装车间', value: 8200, percent: 30.1, unit: 'm³' },
+    { name: '集成车间', value: 6500, percent: 23.9, unit: 'm³' },
+    { name: '冲压车间', value: 4400, percent: 16.2, unit: 'm³' },
+    { name: '数控车间', value: 4500, percent: 16.5, unit: 'm³' },
+    { name: 'V80车间',   value: 3700, percent: 13.6, unit: 'm³' }
+  ],
+  gas: [
+    { name: '涂装车间',   value: 19800, percent: 48.2, unit: 'm³' },
+    { name: '冲压车间',   value: 12500, percent: 30.4, unit: 'm³' },
+    { name: '集成车间',   value: 6500,  percent: 15.8, unit: 'm³' },
+    { name: '数控车间',   value: 2300,  percent: 5.6,  unit: 'm³' }
+  ],
+  compressedAir: [
+    { name: '数控车间',   value: 52000, percent: 23.4, unit: 'm³' },
+    { name: '涂装车间',   value: 65000, percent: 29.2, unit: 'm³' },
+    { name: '冲压车间',   value: 35000, percent: 15.7, unit: 'm³' },
+    { name: '集成车间',   value: 44000, percent: 19.8, unit: 'm³' },
+    { name: 'V80车间',   value: 27500, percent: 12.3, unit: 'm³' }
+  ],
+  co2: [
+    { name: '数控车间',   value: 2780, percent: 55.2, unit: 'kg' },
+    { name: '涂装车间',   value: 1500, percent: 29.8, unit: 'kg' },
+    { name: '冲压车间',   value: 750,  percent: 14.9, unit: 'kg' }
+  ],
+  argon: [
+    { name: 'V80车间',   value: 3500, percent: 51.5, unit: 'm³' },
+    { name: '集成车间',   value: 2500, percent: 36.8, unit: 'm³' },
+    { name: '涂装车间',   value: 800,  percent: 11.7, unit: 'm³' }
+  ],
+  energyMeter: [
+    { name: '涂装车间',   value: 9500, percent: 55.4, unit: 'GJ' },
+    { name: '冲压车间',   value: 4500, percent: 26.2, unit: 'GJ' },
+    { name: '集成车间',   value: 2200, percent: 12.8, unit: 'GJ' },
+    { name: '数控车间',   value: 950,  percent: 5.5,  unit: 'GJ' }
+  ]
+};

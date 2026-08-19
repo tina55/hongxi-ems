@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { StatCard } from '@/components/StatCard/StatCard';
 import { PieChart } from '@/components/Chart/PieChart';
 import { useEnergyStore } from '@/store/energyStore';
-import { dashboardTrendData, workshopDistributionData, workshopEnergyData } from '@/data/trendData';
+import { dashboardTrendData, workshopDistributionByEnergy, workshopEnergyData } from '@/data/trendData';
 import { TrendingUp, Factory, Clock, Building2, Zap, Droplets, Flame, Wind, CircleDot, Atom, Thermometer } from 'lucide-react';
 import {
   AreaChart as RechartsAreaChart,
@@ -15,23 +15,27 @@ import {
   Legend
 } from 'recharts';
 
-const energyTypeConfig = {
-  electric: { icon: Zap, label: '电', unit: 'kWh', color: '#3b82f6' },
+type EnergyKey = 'electric' | 'water' | 'gas' | 'compressedAir' | 'co2' | 'argon' | 'energyMeter';
+
+const energyTypeConfig: Record<EnergyKey, { icon: any; label: string; unit: string; color: string }> = {
+  electric: { icon: Zap, label: '电', unit: 'kWh', color: '#1d90ff' },
   water: { icon: Droplets, label: '水', unit: 'm³', color: '#10b981' },
   gas: { icon: Flame, label: '天然气', unit: 'm³', color: '#f59e0b' },
-  compressedAir: { icon: Wind, label: '压缩空气', unit: 'm³', color: '#06b6d4' },
+  compressedAir: { icon: Wind, label: '压缩空气', unit: 'm³', color: '#8b5cf6' },
   co2: { icon: CircleDot, label: '二氧化碳', unit: 'kg', color: '#ef4444' },
-  argon: { icon: Atom, label: '氩气', unit: 'm³', color: '#8b5cf6' },
-  heat: { icon: Thermometer, label: '热量', unit: 'GJ', color: '#ec4899' }
+  argon: { icon: Atom, label: '氩气', unit: 'm³', color: '#06b6d4' },
+  energyMeter: { icon: Thermometer, label: '能量计', unit: 'GJ', color: '#ec4899' }
 };
 
-const workshopConfig = {
-  paintShop: { name: '涂装车间', types: ['electric', 'water', 'gas', 'compressedAir', 'heat'] as const },
-  cncShop: { name: '数控车间', types: ['electric', 'compressedAir', 'co2'] as const },
-  stampingShop: { name: '冲压车间', types: ['electric', 'compressedAir', 'water'] as const },
-  v80Shop: { name: 'V80车间', types: ['electric', 'compressedAir', 'argon'] as const },
-  integratedShop: { name: '集成车间', types: ['electric', 'compressedAir', 'argon', 'water'] as const }
+const workshopConfig: Record<string, { name: string; types: readonly EnergyKey[] }> = {
+  paintShop: { name: '涂装车间', types: ['electric', 'water', 'gas', 'compressedAir', 'energyMeter'] },
+  cncShop: { name: '数控车间', types: ['electric', 'compressedAir', 'co2'] },
+  stampingShop: { name: '冲压车间', types: ['electric', 'compressedAir', 'water'] },
+  v80Shop: { name: 'V80车间', types: ['electric', 'compressedAir', 'argon'] },
+  integratedShop: { name: '集成车间', types: ['electric', 'compressedAir', 'argon', 'water'] }
 };
+
+const energyKeys: EnergyKey[] = ['electric', 'water', 'gas', 'compressedAir', 'co2', 'argon', 'energyMeter'];
 
 function formatNumber(num: number): string {
   if (num >= 1000000) {
@@ -43,16 +47,16 @@ function formatNumber(num: number): string {
   return num.toFixed(1);
 }
 
-function WorkshopEnergyCard({ workshopKey, workshop }: { workshopKey: keyof typeof workshopConfig; workshop: typeof workshopConfig[keyof typeof workshopConfig] }) {
+function WorkshopEnergyCard({ workshopKey, workshop }: { workshopKey: string; workshop: typeof workshopConfig[string] }) {
   const data = workshopEnergyData[workshopKey];
-  
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
       <div className="flex items-center gap-2 mb-3">
         <Building2 className="w-4 h-4 text-[#10469c]" />
         <h3 className="text-sm font-semibold text-gray-800">{workshop.name}</h3>
       </div>
-      
+
       <div className="space-y-2">
         {workshop.types.map((type) => {
           const config = energyTypeConfig[type];
@@ -87,6 +91,7 @@ function WorkshopEnergyCard({ workshopKey, workshop }: { workshopKey: keyof type
 
 export default function Dashboard() {
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [distributionEnergy, setDistributionEnergy] = useState<EnergyKey>('electric');
   const { timeRange } = useEnergyStore();
 
   useEffect(() => {
@@ -103,7 +108,7 @@ export default function Dashboard() {
     { type: 'compressedAir' as const, period: 'today' as const, current: 5680, previous: 5200, changePercent: 9.2, changeValue: 480, unit: 'm³' },
     { type: 'co2' as const, period: 'today' as const, current: 320, previous: 295, changePercent: 8.5, changeValue: 25, unit: 'kg' },
     { type: 'argon' as const, period: 'today' as const, current: 450, previous: 410, changePercent: 9.8, changeValue: 40, unit: 'm³' },
-    { type: 'heat' as const, period: 'today' as const, current: 45.6, previous: 42.1, changePercent: 8.3, changeValue: 3.5, unit: 'GJ' },
+    { type: 'energyMeter' as const, period: 'today' as const, current: 45.6, previous: 42.1, changePercent: 8.3, changeValue: 3.5, unit: 'GJ' },
   ];
 
   const monthStats = [
@@ -113,7 +118,7 @@ export default function Dashboard() {
     { type: 'compressedAir' as const, period: 'month' as const, current: 156800, previous: 148000, changePercent: 5.9, changeValue: 8800, unit: 'm³' },
     { type: 'co2' as const, period: 'month' as const, current: 9600, previous: 8900, changePercent: 7.9, changeValue: 700, unit: 'kg' },
     { type: 'argon' as const, period: 'month' as const, current: 13500, previous: 12400, changePercent: 8.9, changeValue: 1100, unit: 'm³' },
-    { type: 'heat' as const, period: 'month' as const, current: 1280, previous: 1190, changePercent: 7.6, changeValue: 90, unit: 'GJ' },
+    { type: 'energyMeter' as const, period: 'month' as const, current: 1280, previous: 1190, changePercent: 7.6, changeValue: 90, unit: 'GJ' },
   ];
 
   const yearStats = [
@@ -123,10 +128,11 @@ export default function Dashboard() {
     { type: 'compressedAir' as const, period: 'year' as const, current: 2850000, previous: 2680000, changePercent: 6.3, changeValue: 170000, unit: 'm³' },
     { type: 'co2' as const, period: 'year' as const, current: 112000, previous: 105000, changePercent: 6.7, changeValue: 7000, unit: 'kg' },
     { type: 'argon' as const, period: 'year' as const, current: 165000, previous: 154000, changePercent: 7.1, changeValue: 11000, unit: 'm³' },
-    { type: 'heat' as const, period: 'year' as const, current: 445000, previous: 418000, changePercent: 6.5, changeValue: 27000, unit: 'GJ' },
+    { type: 'energyMeter' as const, period: 'year' as const, current: 445000, previous: 418000, changePercent: 6.5, changeValue: 27000, unit: 'GJ' },
   ];
 
-  const energyKeys = ['electric', 'water', 'gas', 'compressedAir', 'co2', 'argon', 'heat'] as const;
+  // 车间能耗分布：当前能源类型对应的数据
+  const workshopPieData = workshopDistributionByEnergy[distributionEnergy];
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -223,13 +229,13 @@ export default function Dashboard() {
                   fontSize: 12
                 }}
                 formatter={(value: number, name: string) => {
-                  const config = energyTypeConfig[name as keyof typeof energyTypeConfig];
+                  const config = energyTypeConfig[name as EnergyKey];
                   return [`${value.toLocaleString()} ${config?.unit || ''}`, config?.label || name];
                 }}
               />
               <Legend
                 formatter={(value: string) => {
-                  const config = energyTypeConfig[value as keyof typeof energyTypeConfig];
+                  const config = energyTypeConfig[value as EnergyKey];
                   return <span className="text-xs text-gray-600">{config?.label || value}</span>;
                 }}
                 iconType="circle"
@@ -252,9 +258,39 @@ export default function Dashboard() {
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-800 mb-4">车间能耗分布</h3>
-          <PieChart data={workshopDistributionData} height={280} />
+        <div className="col-span-1 bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-base font-semibold text-gray-800 whitespace-nowrap">车间能耗分布</h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-1 mb-3">
+            {energyKeys.map(key => {
+              const active = distributionEnergy === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setDistributionEnergy(key)}
+                  className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
+                    active ? 'bg-gray-100 shadow-sm ring-1 ring-gray-200' : 'hover:bg-gray-50'
+                  }`}
+                >
+                  <span
+                    className="w-3 h-3 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: energyTypeConfig[key].color }}
+                  />
+                  <span className={`text-sm ${active ? 'text-gray-800 font-medium' : 'text-gray-500'}`}>
+                    {energyTypeConfig[key].label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <PieChart
+            data={workshopPieData.map(item => ({
+              ...item,
+              name: `${item.name} (${item.percent}%)`
+            }))}
+            height={300}
+          />
         </div>
       </div>
 

@@ -27,10 +27,11 @@ const typeConfig: Record<string, { icon: typeof Zap; label: string; color: strin
   electric: { icon: Zap, label: '电', color: 'text-[#58a6ff]', bgColor: 'bg-[#58a6ff]/10', lightColor: 'text-blue-600', lightBg: 'bg-blue-50' },
   water: { icon: Droplets, label: '水', color: 'text-[#3fb950]', bgColor: 'bg-[#3fb950]/10', lightColor: 'text-emerald-600', lightBg: 'bg-emerald-50' },
   gas: { icon: Flame, label: '天然气', color: 'text-orange-400', bgColor: 'bg-orange-400/10', lightColor: 'text-orange-600', lightBg: 'bg-orange-50' },
-  compressedAir: { icon: Wind, label: '压缩空气', color: 'text-sky-400', bgColor: 'bg-sky-400/10', lightColor: 'text-sky-600', lightBg: 'bg-sky-50' },
+  compressedAir: { icon: Wind, label: '压缩空气', color: 'text-violet-500', bgColor: 'bg-violet-500/10', lightColor: 'text-violet-600', lightBg: 'bg-violet-50' },
   co2: { icon: CircleDot, label: '二氧化碳', color: 'text-red-400', bgColor: 'bg-red-400/10', lightColor: 'text-red-600', lightBg: 'bg-red-50' },
   argon: { icon: Atom, label: '氩气', color: 'text-cyan-400', bgColor: 'bg-cyan-400/10', lightColor: 'text-cyan-600', lightBg: 'bg-cyan-50' },
   heat: { icon: Thermometer, label: '热量', color: 'text-rose-400', bgColor: 'bg-rose-400/10', lightColor: 'text-rose-600', lightBg: 'bg-rose-50' },
+  energyMeter: { icon: Thermometer, label: '能量计', color: 'text-rose-400', bgColor: 'bg-rose-400/10', lightColor: 'text-rose-600', lightBg: 'bg-rose-50' },
 };
 
 export function StatCard({ data, onClick, variant = 'dark' }: StatCardProps) {
