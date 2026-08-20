@@ -17,6 +17,7 @@ import {
   Monitor,
   Gauge,
   History,
+  Smartphone,
   type LucideIcon
 } from 'lucide-react';
 import { useMenuStore } from '@/store/menuStore';
@@ -40,6 +41,7 @@ const iconMap: Record<string, LucideIcon> = {
   Monitor,
   Gauge,
   History,
+  Smartphone,
   BarChart2: BarChart3,
   TrendingUp: BarChart3,
   Activity: Zap,
@@ -57,113 +59,105 @@ function cn(...inputs: (string | undefined | boolean)[]) {
 export function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeMenuId, expandedMenuIds, setActiveMenu, toggleExpandMenu } = useMenuStore();
+  const { expandedMenuIds, toggleExpandMenu } = useMenuStore();
 
-  const getParentMenuIdByPath = (path: string): string | null => {
-    for (const menu of menuData) {
-      if (menu.children) {
-        for (const child of menu.children) {
-          if (child.path === path) {
-            return menu.id;
-          }
-        }
-      }
-      if (menu.path === path) {
-        return menu.id;
-      }
+  const isActive = (path: string) => {
+    if (path === '/dashboard') {
+      return location.pathname === '/dashboard';
     }
-    return null;
+    return location.pathname.startsWith(path);
   };
 
-  const handleMenuClick = (menu: typeof menuData[0]) => {
-    setActiveMenu(menu.id);
-    if (menu.children && menu.children.length > 0) {
-      toggleExpandMenu(menu.id);
-      const firstChild = menu.children[0];
-      if (firstChild.hasContent) {
-        navigate(firstChild.path);
-      }
-    } else {
-      navigate(menu.path);
-    }
+  const isParentActive = (children?: { path: string }[]) => {
+    if (!children) return false;
+    return children.some(child => location.pathname.startsWith(child.path));
   };
-
-  const handleSubMenuClick = (subMenu: NonNullable<typeof menuData[0]['children']>[0], parentId: string) => {
-    setActiveMenu(parentId);
-    if (subMenu.hasContent) {
-      navigate(subMenu.path);
-    }
-  };
-
-  const currentParentId = getParentMenuIdByPath(location.pathname);
 
   return (
-    <aside className="w-64 bg-[#10469c] flex flex-col h-screen">
-      <div className="h-16 flex items-center px-5 border-b border-white/10">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
-            <Zap className="w-5 h-5 text-white" />
+    <aside className="w-56 bg-[#10469c] flex flex-col flex-shrink-0">
+      {/* Logo */}
+      <div className="h-16 flex items-center px-6 border-b border-white/10">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+            <Zap className="w-5 h-5 text-white" fill="white" />
           </div>
-          <span className="text-lg font-semibold text-white">能耗监测系统</span>
+          <span className="text-white font-bold text-base tracking-tight">能耗监测系统</span>
         </div>
       </div>
 
-      <nav className="flex-1 py-3 overflow-y-auto">
-        <ul className="space-y-0.5 px-2">
+      {/* Menu */}
+      <nav className="flex-1 overflow-y-auto py-3 px-3">
+        <ul className="space-y-1">
           {menuData.map((menu) => {
-            const Icon = iconMap[menu.icon] || LayoutDashboard;
-            const isExpanded = expandedMenuIds.includes(menu.id);
-            const isActive = currentParentId === menu.id;
             const hasChildren = menu.children && menu.children.length > 0;
+            const isExpanded = expandedMenuIds.includes(menu.id);
+            const active = isActive(menu.path);
+            const parentActive = isParentActive(menu.children);
+
+            if (!hasChildren) {
+              return (
+                <li key={menu.id}>
+                  <button
+                    onClick={() => navigate(menu.path)}
+                    className={cn(
+                      'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all',
+                      active
+                        ? 'bg-[#3462ab] text-white font-semibold shadow-md'
+                        : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    )}
+                  >
+                    {(() => {
+                      const Icon = iconMap[menu.icon] || LayoutDashboard;
+                      return <Icon className="w-[18px] h-[18px] flex-shrink-0" />;
+                    })()}
+                    <span className="font-medium">{menu.name}</span>
+                  </button>
+                </li>
+              );
+            }
 
             return (
               <li key={menu.id}>
                 <button
-                  onClick={() => handleMenuClick(menu)}
+                  onClick={() => toggleExpandMenu(menu.id)}
                   className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200',
-                    'hover:bg-white/10 hover:text-white',
-                    isActive
-                      ? 'bg-white/15 text-white font-medium'
-                      : 'text-white/80'
+                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all',
+                    parentActive
+                      ? 'text-white bg-white/10'
+                      : 'text-white/80 hover:bg-white/10 hover:text-white'
                   )}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span className="flex-1 text-sm text-left">{menu.name}</span>
-                  {hasChildren && (
-                    <span className="transition-transform duration-200">
-                      {isExpanded ? (
-                        <ChevronDown className="w-4 h-4" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4" />
-                      )}
-                    </span>
+                  {(() => {
+                    const Icon = iconMap[menu.icon] || LayoutDashboard;
+                    return <Icon className="w-[18px] h-[18px] flex-shrink-0" />;
+                  })()}
+                  <span className="font-medium flex-1 text-left">{menu.name}</span>
+                  {isExpanded ? (
+                    <ChevronDown className="w-4 h-4 text-gray-400" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-gray-400" />
                   )}
                 </button>
-
-                {hasChildren && isExpanded && (
-                  <ul className="mt-1 ml-2 space-y-0.5 border-l border-white/10 pl-2">
+                {isExpanded && (
+                  <ul className="mt-1 ml-5 space-y-1 border-l border-white/10 pl-3">
                     {menu.children!.map((subMenu) => {
-                      const SubIcon = iconMap[subMenu.icon || ''] || LayoutDashboard;
-                      const isSubMenuActive = location.pathname === subMenu.path;
-
+                      const subActive = isActive(subMenu.path);
                       return (
                         <li key={subMenu.id}>
                           <button
-                            onClick={() => handleSubMenuClick(subMenu, menu.id)}
-                            disabled={!subMenu.hasContent}
+                            onClick={() => navigate(subMenu.path)}
                             className={cn(
-                              'w-full flex items-center gap-2 px-3 py-1.5 rounded-md transition-all duration-200 text-sm',
-                              'hover:bg-white/10',
-                              isSubMenuActive
-                                ? 'bg-white/15 text-white'
-                                : subMenu.hasContent
-                                  ? 'text-white/70'
-                                  : 'text-white/40 cursor-not-allowed'
+                              'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all',
+                              subActive
+                                ? 'bg-[#3462ab] text-white font-semibold shadow-sm'
+                                : 'text-white/70 hover:bg-white/10 hover:text-white'
                             )}
                           >
-                            <SubIcon className="w-4 h-4" />
-                            <span className="text-left">{subMenu.name}</span>
+                            {(() => {
+                              const SubIcon = iconMap[subMenu.icon || ''] || LayoutDashboard;
+                              return <SubIcon className="w-4 h-4 flex-shrink-0" />;
+                            })()}
+                            <span>{subMenu.name}</span>
                           </button>
                         </li>
                       );
@@ -176,8 +170,17 @@ export function Sidebar() {
         </ul>
       </nav>
 
-      <div className="h-12 flex items-center justify-center border-t border-white/10">
-        <span className="text-xs text-white/40">v1.0.0</span>
+      {/* Footer */}
+      <div className="px-4 py-3 border-t border-white/10">
+        <div className="flex items-center gap-2.5 text-xs text-white/60">
+          <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white font-medium text-xs">
+            管
+          </div>
+          <div>
+            <div className="text-white font-medium">管理员</div>
+            <div>admin@hongxi.com</div>
+          </div>
+        </div>
       </div>
     </aside>
   );

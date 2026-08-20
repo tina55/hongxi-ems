@@ -23,6 +23,7 @@ import HistoryData from "@/pages/Realtime/HistoryData";
 import EnergyReport from "@/pages/Report/EnergyReport";
 import ManualEntry from "@/pages/Report/ManualEntry";
 import MobileEnergyReport from "@/pages/Report/MobileEnergyReport";
+import Mobile from "@/pages/Mobile";
 
 // 驾驶舱页面体积较大（嵌入 Axure 原型），使用懒加载分割代码块
 const Cockpit = lazy(() => import("@/pages/Cockpit"));
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="/report/energy" element={<EnergyReport />} />
           <Route path="/report/mobile-energy" element={<MobileEnergyReport />} />
           <Route path="/report/manual" element={<ManualEntry />} />
+          <Route path="/mobile" element={<Mobile />} />
         </Route>
       </Routes>
     </Router>

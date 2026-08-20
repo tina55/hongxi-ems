@@ -96,5 +96,12 @@ export const menuData: MenuItem[] = [
       { id: 'device-group', name: '设备分组（废弃）', path: '/device/group', icon: 'Folder', hasContent: true },
       { id: 'device-tag', name: '标签管理（废弃）', path: '/device/tag', icon: 'Tag', hasContent: true }
     ]
+  },
+  {
+    id: 'mobile',
+    name: '移动端',
+    icon: 'Smartphone',
+    path: '/mobile',
+    hasContent: true
   }
 ];

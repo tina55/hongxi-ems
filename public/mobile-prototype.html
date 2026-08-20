@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宏奥能源 · 移动端原型</title>
+<style>
+:root{
+  --primary:#2563eb; --primary-l:#eff6ff; --primary-d:#1e40af;
+  --bg:#f2f5f9; --card:#ffffff; --text:#1e293b; --text2:#64748b; --text3:#94a3b8;
+  --line:#e8edf3; --green:#10b981; --green-l:#ecfdf5; --red:#ef4444; --red-l:#fef2f2;
+  --orange:#f59e0b; --orange-l:#fffbeb; --purple:#8b5cf6; --cyan:#06b6d4; --gray:#9ca3af;
+  --radius:14px; --shadow:0 1px 3px rgba(30,41,59,.06),0 4px 14px rgba(30,41,59,.05);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#dde4ec;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text)}
+/* ===== 桌面预览：手机壳 ===== */
+.stage{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:36px;padding:28px 16px}
+.side-info{max-width:230px;color:#475569;font-size:13px;line-height:1.9;display:none}
+.side-info h1{font-size:20px;color:#1e293b;margin-bottom:8px}
+.side-info .tag{display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:20px;padding:2px 10px;margin:2px 3px 2px 0;font-size:11px;color:#475569}
+.phone{width:400px;max-width:100%;height:830px;max-height:96vh;background:#0f172a;border-radius:44px;padding:10px;box-shadow:0 30px 70px rgba(15,23,42,.4);position:relative;flex-shrink:0}
+.phone .screen{width:100%;height:100%;background:var(--bg);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#0f172a;border-radius:0 0 16px 16px;z-index:99}
+@media(min-width:900px){.side-info{display:block}}
+@media(max-width:520px){
+  .stage{padding:0}
+  .phone{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0;box-shadow:none}
+  .phone .screen{border-radius:0}
+  .notch{display:none}
+}
+/* ===== 状态栏 ===== */
+.statusbar{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px;font-size:13px;font-weight:600;color:var(--text);flex-shrink:0;background:transparent}
+.statusbar .icons{display:flex;gap:5px;align-items:center;font-size:11px}
+/* ===== 顶部导航 ===== */
+.appbar{height:48px;display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;background:transparent}
+.appbar .back{width:32px;height:32px;border-radius:10px;background:var(--card);box-shadow:var(--shadow);display:none;align-items:center;justify-content:center;font-size:16px;color:var(--text);cursor:pointer;border:none}
+.appbar.has-back .back{display:flex}
+.appbar .title{font-size:18px;font-weight:700;flex:1}
+.appbar .sub{font-size:11px;color:var(--text3);font-weight:400;margin-top:1px}
+.appbar .act{width:32px;height:32px;border-radius:10px;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;border:none;color:var(--text2)}
+/* ===== 内容区 ===== */
+.content{flex:1;overflow-y:auto;padding:6px 14px 20px;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+.content.pad-tab{padding-bottom:86px}
+/* ===== 底部 TabBar ===== */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:74px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(10px + env(safe-area-inset-bottom));z-index:50}
+.tabbar .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;color:var(--text3);cursor:pointer;border:none;background:none;border-radius:12px;transition:.15s}
+.tabbar .tab .ico{display:flex;line-height:1;height:22px;align-items:center;justify-content:center}
+.tabbar .tab.on{color:var(--primary);font-weight:700}
+.tabbar .tab.on .ico{transform:translateY(-1px)}
+/* ===== 通用组件 ===== */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:16px 2px 10px}
+.sec-title::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--primary)}
+.sec-title .more{margin-left:auto;font-size:12px;color:var(--text3);font-weight:400}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px;margin-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:7px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--text2);cursor:pointer;transition:.15s;white-space:nowrap}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(37,99,235,.3)}
+.seg{display:flex;background:#e6ebf2;border-radius:11px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:none;background:none;padding:8px 0;border-radius:9px;font-size:13px;color:var(--text2);cursor:pointer;font-weight:500}
+.seg button.on{background:#fff;color:var(--primary);font-weight:700;box-shadow:0 2px 6px rgba(30,41,59,.1)}
+.seg-wrap{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.seg-wrap .seg{flex:1;margin:0}
+.date-picker{flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:2px;white-space:nowrap;user-select:none}
+.date-picker .dp-btn{background:none;border:none;font-size:16px;color:var(--text3);cursor:pointer;padding:0 4px;line-height:1;border-radius:6px;transition:all .15s}
+.date-picker .dp-btn:active{background:var(--bg);color:var(--primary)}
+/* 能源节点选择器 */
+.node-selector{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:10px;user-select:none;transition:box-shadow .15s}
+.node-selector:active{box-shadow:0 2px 8px rgba(30,41,59,.08)}
+.node-ico{font-size:24px;width:40px;height:40px;background:#f1f5f9;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.node-info{flex:1;min-width:0}
+.node-label{font-size:11px;color:var(--text3);margin-bottom:1px}
+.node-name{font-size:16px;font-weight:700;color:var(--text)}
+.node-arrow{font-size:13px;color:var(--text3);flex-shrink:0}
+.energy-tabs{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.energy-tabs::-webkit-scrollbar{display:none}
+.hscroll::-webkit-scrollbar{display:none}
+.etab{background:none;border:none;border-bottom:2px solid transparent;color:rgba(255,255,255,.6);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px;font-size:11px;white-space:nowrap;transition:all .2s;min-width:48px;border-radius:0}
+.etab:hover{color:rgba(255,255,255,.9)}
+.etab-on{color:#fff;border-bottom-color:#fff}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-green{background:var(--green-l);color:var(--green)}
+.b-red{background:var(--red-l);color:var(--red)}
+.b-orange{background:var(--orange-l);color:#d97706}
+.b-gray{background:#f1f5f9;color:var(--gray)}
+.b-blue{background:var(--primary-l);color:var(--primary)}
+.b-purple{background:#f5f3ff;color:#8b5cf6}
+/* 权限开关行 */
+.perm-row{display:flex;align-items:center;justify-content:space-between;padding:11px 4px;border-bottom:1px solid #f1f5f9;font-size:13.5px;cursor:pointer}
+.perm-row:last-child{border-bottom:none}
+.sw{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0;cursor:pointer}
+.btn{border:none;border-radius:11px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-pri{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.btn-ghost{background:var(--primary-l);color:var(--primary)}
+.btn-sm{padding:6px 14px;font-size:12px;border-radius:8px}
+.row{display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+/* KPI 卡片 */
+.kpi{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;position:relative;overflow:hidden}
+.kpi .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:8px}
+.kpi .name{font-size:11.5px;color:var(--text2)}
+.kpi .val{font-size:19px;font-weight:800;margin:3px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .val small{font-size:11px;font-weight:600;color:var(--text3);margin-left:2px}
+.kpi .cmp{font-size:10.5px;color:var(--text3)}
+.kpi .pct{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:12px}
+.up{color:var(--red);background:var(--red-l)}
+.down{color:var(--green);background:var(--green-l)}
+/* 列表行 */
+.li{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:none}
+.li .lico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.li .lmain{flex:1;min-width:0}
+.li .lt{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .ls{font-size:11px;color:var(--text3);margin-top:2px}
+.li .lr{text-align:right;flex-shrink:0}
+.li .arrow{color:#cbd5e1;font-size:14px}
+.more-btn{width:28px;height:28px;border-radius:9px;border:none;background:#f1f5f9;color:#475569;font-size:18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;margin-left:auto;flex-shrink:0}
+.more-btn:active{background:#e2e8f0}
+/* 表格卡片化 */
+.dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px}
+.dl .di{background:#f8fafc;border-radius:9px;padding:8px 10px}
+.dl .di .k{font-size:10.5px;color:var(--text3)}
+.dl .di .v{font-size:14px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.tbl th{color:var(--text3);font-weight:600;text-align:right;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px 6px;border-bottom:1px solid #f1f5f9;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:none}
+.tbl .tot td{font-weight:700;background:#f8fafc}
+.tbl-wrap{overflow-x:auto;margin:0 -14px;padding:0 14px}
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--text2);margin-top:8px}
+.legend i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px}
+/* 进度条 */
+.bar-row{margin-bottom:11px}
+.bar-row .bt{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.bar-row .bt b{font-variant-numeric:tabular-nums}
+.bar-row .track{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden}
+.bar-row .fill{height:100%;border-radius:6px}
+/* 开关 */
+.switch{width:42px;height:24px;border-radius:14px;background:#d5dce5;position:relative;cursor:pointer;transition:.2s;flex-shrink:0;border:none}
+.switch::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.switch.on{background:var(--green)}
+.switch.on::after{left:20px}
+/* 表单 */
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;color:var(--text2);margin-bottom:6px;font-weight:500}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:14px;background:#fbfcfe;color:var(--text);outline:none}
+.field input:focus,.field select:focus{border-color:var(--primary)}
+/* 搜索 */
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 13px;box-shadow:var(--shadow);margin-bottom:10px;font-size:13px;color:var(--text3)}
+.search input{border:none;outline:none;flex:1;font-size:13px;background:none;color:var(--text)}
+.af-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chip-x{display:inline-flex;align-items:center;gap:5px;background:#eef2ff;color:#475569;font-size:11.5px;padding:5px 9px;border-radius:8px;cursor:pointer;line-height:1}
+.chip-x b{color:#94a3b8;font-weight:700;font-size:10px}
+.chip-x:active{background:#e2e8f0}
+/* 更多页宫格 */
+.menu-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.menu-grid .mi{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px;cursor:pointer;border:none;background:none;border-radius:12px}
+.menu-grid .mi:active{background:#f1f5f9}
+.menu-grid .mi .mico{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px}
+.menu-grid .mi span{font-size:11px;color:var(--text)}
+/* 树 */
+.tree .tn{display:flex;align-items:center;gap:8px;padding:11px 6px;border-radius:10px;cursor:pointer;font-size:13.5px}
+.tree .tn:active{background:#f1f5f9}
+.tree .tn .tw{width:16px;text-align:center;color:var(--text3);font-size:10px;transition:.2s}
+.tree .tn.open .tw{transform:rotate(90deg)}
+.tree .tc{margin-left:18px;border-left:1px dashed #dbe2ea;padding-left:6px;display:none}
+.tree .tc.show{display:block}
+.empty{text-align:center;padding:40px 0;color:var(--text3);font-size:13px}
+.empty .eico{font-size:40px;margin-bottom:10px;opacity:.5}
+/* 浮层 */
+.sheet-mask{position:absolute;inset:0;background:rgba(15,23,42,.45);z-index:60;display:none;align-items:flex-end}
+.sheet-mask.show{display:flex}
+.sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 18px 26px;max-height:78%;overflow-y:auto;animation:slideup .25s}
+@keyframes slideup{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sheet .sh b{font-size:16px}
+.sheet .sh .x{width:28px;height:28px;border-radius:50%;background:#f1f5f9;border:none;font-size:13px;color:var(--text2);cursor:pointer}
+/* 顶部筛选面板 */
+.filter-overlay{position:absolute;inset:0;background:rgba(15,23,42,.45);z-index:70;display:none;align-items:flex-end}
+.filter-overlay.show{display:flex}
+.filter-panel{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 18px calc(26px + env(safe-area-inset-bottom));max-height:82vh;overflow-y:auto;animation:slideup .25s}
+.filter-panel .fp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.filter-panel .fp-head b{font-size:16px}
+.filter-panel .fp-row{display:flex;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.filter-panel .fp-row label{font-size:13px;color:var(--text2);white-space:nowrap;min-width:64px}
+.filter-panel .fp-row input,.filter-panel .fp-row select{flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;font-size:12.5px;color:var(--text2);background:#fff}
+.filter-panel .fp-actions{display:flex;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9}
+.filter-panel .fp-label{font-size:13px;color:var(--text);margin-bottom:6px;font-weight:500}
+.filter-panel .fp-label .req{color:var(--red);margin-left:2px}
+.filter-panel .fp-hint{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.4}
+.filter-panel .fp-add{color:var(--primary);font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:8px}
+.filter-panel .fp-cond-row{display:flex;align-items:center;gap:7px;margin-bottom:10px}
+.filter-panel .fp-cond-row select,.filter-panel .fp-cond-row input{border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;font-size:12.5px;color:var(--text);background:#fff}
+.filter-panel .fp-cond-row select{min-width:0}
+.filter-panel .fp-cond-row input{flex:1;min-width:60px}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(15,23,42,.85);color:#fff;font-size:13px;padding:10px 18px;border-radius:22px;z-index:99;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.fade{animation:fade .28s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+svg{display:block}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="side-info">
+    <h1>💰 宏奥能源 · 移动端原型</h1>
+    <p>基于 hongxi.mulanlan.xyz 桌面端各页面模块重构的移动端交互原型。</p>
+    <div style="margin:10px 0">
+      <span class="tag">首页概览</span><span class="tag">实时监测</span><span class="tag">历史曲线</span><span class="tag">用能趋势</span><span class="tag">同比/环比</span><span class="tag">同环比分析</span><span class="tag">班组分析</span><span class="tag">工艺能耗</span><span class="tag">单位能耗</span><span class="tag">用能报表</span><span class="tag">手工录入</span><span class="tag">实时/历史报警</span><span class="tag">设备树</span><span class="tag">仪表列表</span>
+    </div>
+    <p style="font-size:12px;color:#94a3b8">👉 直接在右侧手机内点击体验；底部 5 个主 Tab，二级页面均可返回。</p>
+  </div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="statusbar"><span id="sb-time">14:39</span><span class="icons">📶 <span>5G</span> 🔋</span></div>
+      <div class="appbar" id="appbar">
+        <button class="back" id="btn-back">‹</button>
+        <div style="flex:1"><div class="title" id="bar-title">首页概览</div><div class="sub" id="bar-sub"></div></div>
+        <button class="act" id="btn-bell">🔔</button>
+      </div>
+      <div class="content pad-tab" id="view"></div>
+      <div class="tabbar" id="tabbar"></div>
+      <div class="sheet-mask" id="sheet-mask"><div class="sheet" id="sheet"></div></div>
+<div class="filter-overlay" id="filter-ov"><div class="filter-panel" id="filter-panel"></div></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= 数据 ================= */
+const ENERGY_META = {
+  '电':{ico:'⚡',c:'#2563eb',bg:'#eff6ff',u:'kWh'},
+  '水':{ico:'💧',c:'#06b6d4',bg:'#ecfeff',u:'m³'},
+  '天然气':{ico:'🔥',c:'#f59e0b',bg:'#fffbeb',u:'m³'},
+  '压缩空气':{ico:'💨',c:'#8b5cf6',bg:'#f5f3ff',u:'m³'},
+  '二氧化碳':{ico:'🫧',c:'#64748b',bg:'#f1f5f9',u:'kg'},
+  '氩气':{ico:'🎈',c:'#ec4899',bg:'#fdf2f8',u:'m³'},
+  '热量':{ico:'♨️',c:'#ef4444',bg:'#fef2f2',u:'GJ'}
+};
+const OVERVIEW = {
+  '日':[
+    ['电','12.58K','kWh','+12.3%','11.20K','+1.38K'],['水','856.0','m³','-7.0%','920.0','-64.0'],
+    ['天然气','2.34K','m³','+11.4%','2.10K','+240.0'],['压缩空气','5.68K','m³','+9.2%','5.20K','+480.0'],
+    ['二氧化碳','320.0','kg','+8.5%','295.0','+25.0'],['氩气','450.0','m³','+9.8%','410.0','+40.0'],
+    ['热量','45.6','GJ','+8.3%','42.1','+3.5']],
+  '月':[
+    ['电','358.20K','kWh','+6.6%','336.00K','+22.20K'],['水','24.56K','m³','-2.5%','25.20K','-640.0'],
+    ['天然气','67.80K','m³','+9.4%','62.00K','+5.80K'],['压缩空气','156.80K','m³','+5.9%','148.00K','+8.80K'],
+    ['二氧化碳','9.60K','kg','+7.9%','8.90K','+700.0'],['氩气','13.50K','m³','+8.9%','12.40K','+1.10K'],
+    ['热量','1.28K','GJ','+7.6%','1.19K','+90.0']],
+  '年':[
+    ['电','42.50M','kWh','+6.8%','39.80M','+2.70M'],['水','295.60K','m³','+4.8%','282.00K','+13.60K'],
+    ['天然气','825.00K','m³','+7.4%','768.00K','+57.00K'],['压缩空气','2.85M','m³','+6.3%','2.68M','+170.00K'],
+    ['二氧化碳','112.00K','kg','+6.7%','105.00K','+7.00K'],['氩气','165.00K','m³','+7.1%','154.00K','+11.00K'],
+    ['热量','445.00K','GJ','+6.5%','418.00K','+27.00K']]
+};
+const HOME_CARD = {
+  '日':{val:'12.58K',unit:'kWh',label:'今日总用电',pct:'↑12.3%',sub:[['💧','856','m³'],['🔥','2.34K','m³'],['💨','5.68K','m³'],['♨️','45.6','GJ']]},
+  '月':{val:'358.20K',unit:'kWh',label:'当月总用电',pct:'↑6.6%',sub:[['💧','24.56K','m³'],['🔥','67.80K','m³'],['💨','156.80K','m³'],['♨️','1.28K','GJ']]},
+  '年':{val:'42.50M',unit:'kWh',label:'当年总用电',pct:'↑6.8%',sub:[['💧','295.60K','m³'],['🔥','825.00K','m³'],['💨','2.85M','m³'],['♨️','445.00K','GJ']]}
+};
+const WORKSHOP_DIST = {
+  '电':[
+    ['数控车间',42.5,'#2563eb'],['涂装车间',35.2,'#06b6d4'],['集成车间',25.2,'#8b5cf6'],['冲压车间',18.5,'#f59e0b'],['V80车间',12.8,'#10b981']
+  ],
+  '水':[
+    ['涂装车间',280.0,'#06b6d4'],['集成车间',220.0,'#8b5cf6'],['冲压车间',150.0,'#f59e0b'],['数控车间',95.0,'#2563eb'],['V80车间',68.0,'#10b981']
+  ],
+  '天然气':[
+    ['涂装车间',680.0,'#f59e0b'],['数控车间',420.0,'#2563eb'],['集成车间',350.0,'#8b5cf6'],['冲压车间',280.0,'#f59e0b'],['V80车间',195.0,'#10b981']
+  ],
+  '压缩空气':[
+    ['涂装车间','2.20K','#8b5cf6'],['数控车间','1.80K','#2563eb'],['集成车间','1.50K','#8b5cf6'],['冲压车间','1.20K','#f59e0b'],['V80车间','950.0','#10b981']
+  ],
+  '二氧化碳':[
+    ['数控车间',95.0,'#64748b'],['涂装车间',78.0,'#06b6d4'],['集成车间',62.0,'#8b5cf6'],['冲压车间',45.0,'#f59e0b'],['V80车间',32.0,'#10b981']
+  ],
+  '氩气':[
+    ['涂装车间',120.0,'#ec4899'],['V80车间',85.0,'#10b981'],['集成车间',65.0,'#8b5cf6'],['数控车间',40.0,'#2563eb'],['冲压车间',25.0,'#f59e0b']
+  ],
+  '热量':[
+    ['涂装车间',320.0,'#ef4444'],['数控车间',245.0,'#2563eb'],['集成车间',180.0,'#8b5cf6'],['冲压车间',135.0,'#f59e0b'],['V80车间',98.0,'#10b981']
+  ]
+};
+const WS_STAT = {
+  '涂装车间':{ico:'🎨',rows:[['电','35.20K','980.00K','11.50M'],['水','280.0','8.20K','98.00K'],['天然气','680.0','19.80K','235.00K'],['压缩空气','2.20K','65.00K','780.00K'],['热量','320.0','9.50K','112.00K']]},
+  '数控车间':{ico:'⚙️',rows:[['电','42.50K','1.20M','14.20M'],['压缩空气','1.80K','52.00K','620.00K'],['二氧化碳','95.0','2.78K','33.00K']]},
+  '冲压车间':{ico:'🔩',rows:[['电','18.50K','520.00K','6.20M'],['压缩空气','1.20K','35.00K','420.00K'],['水','150.0','4.40K','52.00K']]},
+  'V80车间':{ico:'🚚',rows:[['电','12.80K','365.00K','4.35M'],['压缩空气','950.0','27.50K','330.00K'],['氩气','120.0','3.50K','42.00K']]},
+  '集成车间':{ico:'🏭',rows:[['电','25.20K','715.00K','8.50M'],['压缩空气','1.50K','44.00K','525.00K'],['氩气','85.0','2.50K','30.00K'],['水','220.0','6.50K','78.00K']]}
+};
+const DEVICES = [
+  {n:'SCDL-001电表',p:'数控车间/CNC加工区',t:'电',st:'离线',d:[['电流','-'],['功率','-'],['电能','-'],['额定电流','-']]},
+  {n:'SCDL-001-分电表',p:'数控车间/CNC加工区',t:'电',st:'正常',d:[['电流','137.2A'],['功率','449.0kW'],['电能','8919.9kWh'],['额定电流','231.8A']]},
+  {n:'激光切割机电表',p:'数控车间/激光区',t:'电',st:'异常',d:[['电流','158.6A'],['功率','449.2kW'],['电能','10430.2kWh'],['额定电流','250.9A']]},
+  {n:'压铆机电表',p:'数控车间/压铆区',t:'电',st:'离线',d:[['电流','-'],['功率','-'],['电能','-'],['额定电流','-']]},
+  {n:'数控车间压缩空气表',p:'数控车间',t:'压缩空气',st:'正常',d:[['瞬时流量','11.0m³/min'],['累计流量','5764.2m³'],['压力','1.17MPa'],['露点温度','-19.8°C']]},
+  {n:'数控车间二氧化碳气表',p:'数控车间',t:'二氧化碳',st:'异常',d:[['瞬时流量','21.2m³/h'],['累计流量','1697.4m³'],['压力','0.20MPa'],['浓度','95.7%']]},
+  {n:'大冲区总电表',p:'冲压车间/大冲区（12）',t:'电',st:'离线',d:[['电流','-'],['功率','-'],['电能','-'],['额定电流','-']]},
+  {n:'小冲区总电表',p:'冲压车间/小冲区（5）',t:'电',st:'正常',d:[['电流','135.8A'],['功率','163.5kW'],['电能','14490.9kWh'],['额定电流','117.9A']]},
+  {n:'下料区电表',p:'冲压车间/下料区（2）',t:'电',st:'异常',d:[['电流','100.3A'],['功率','589.0kW'],['电能','9032.0kWh'],['额定电流','214.8A']]},
+  {n:'冲压车间水表',p:'冲压车间',t:'水',st:'正常',d:[['瞬时流量','70.5m³/h'],['累计流量','3232.2m³'],['流速','2.10m/s'],['额定流量','64.9m³/h']]},
+  {n:'UB线体产线电表',p:'集成车间',t:'电',st:'异常',d:[['电流','164.2A'],['功率','349.4kW'],['电能','7647.9kWh'],['额定电流','292.9A']]},
+  {n:'MB线体产线电表',p:'集成车间',t:'电',st:'离线',d:[['电流','-'],['功率','-'],['电能','-'],['额定电流','-']]},
+  {n:'打磨房电表',p:'集成车间',t:'电',st:'正常',d:[['电流','121.4A'],['功率','273.9kW'],['电能','10193.9kWh'],['额定电流','211.4A']]},
+  {n:'集成车间水表',p:'集成车间',t:'水',st:'异常',d:[['瞬时流量','23.3m³/h'],['累计流量','3725.9m³'],['流速','2.37m/s'],['额定流量','55.0m³/h']]},
+  {n:'集成车间氩气表',p:'集成车间',t:'氩气',st:'正常',d:[['瞬时流量','5.1m³/h'],['累计流量','247.7m³'],['压力','0.29MPa'],['纯度','99.99%']]},
+  {n:'制冷机控制柜（TZZLJ12）',p:'涂装车间/底漆线体',t:'电',st:'异常',d:[['电流','167.0A'],['功率','562.0kW'],['电能','11441.1kWh'],['额定电流','135.9A']]},
+  {n:'二楼喷漆室空调',p:'涂装车间/面漆线',t:'电',st:'正常',d:[['电流','208.4A'],['功率','564.1kW'],['电能','13345.7kWh'],['额定电流','294.1A']]},
+  {n:'涂装车间水表',p:'涂装车间',t:'水',st:'正常',d:[['瞬时流量','43.7m³/h'],['累计流量','4518.9m³'],['流速','1.34m/s'],['额定流量','108.9m³/h']]},
+  {n:'涂装车间天然气表',p:'涂装车间',t:'天然气',st:'异常',d:[['瞬时流量','10.9m³/h'],['累计流量','568.6m³'],['压力','0.112MPa'],['温度','20.8°C']]},
+  {n:'涂装车间热量表',p:'涂装车间',t:'热量',st:'正常',d:[['瞬时热量','1.12GJ/h'],['累计热量','480.2GJ'],['供水温度','76.7°C'],['回水温度','47.2°C']]},
+  {n:'三岛区域电表',p:'V80车间/控制配电柜',t:'电',st:'异常',d:[['电流','202.4A'],['功率','158.0kW'],['电能','6909.6kWh'],['额定电流','126.6A']]},
+  {n:'V80车间压缩空气表',p:'V80车间',t:'压缩空气',st:'正常',d:[['瞬时流量','5.1m³/min'],['累计流量','5872.6m³'],['压力','0.69MPa'],['露点温度','-18.2°C']]},
+  {n:'V80车间氩气表',p:'V80车间',t:'氩气',st:'异常',d:[['瞬时流量','19.2m³/h'],['累计流量','1065.1m³'],['压力','0.25MPa'],['纯度','99.99%']]}
+];
+const ALARMS_RT = [
+  {t:'2026-07-17 20:31',n:'总用电越限',type:'阈值报警',lv:'严重',et:'电能',pos:'宏奥厂区',desc:'当前总用电量 535 kWh，已超过阈值 520 kWh，请及时关注',who:'系统管理员',push:'已推送'},
+  {t:'2026-07-17 20:06',n:'电压波动检测',type:'阈值报警',lv:'严重',et:'电能',pos:'涂装车间',desc:'涂装车间电压波动至 248V，超出正常范围，请检查设备',who:'安全管理员',push:'已推送'},
+  {t:'2026-07-17 19:44',n:'空调能耗过高',type:'趋势报警',lv:'紧急',et:'电能',pos:'数控车间',desc:'数控车间空调能耗呈持续上升趋势，建议检查空调运行状态',who:'运维工程师',push:'推送失败'},
+  {t:'2026-07-17 18:30',n:'照明能耗预警',type:'用能报警（日）',lv:'一般',et:'电能',pos:'集成车间',desc:'集成车间今日照明用电已达 128 kWh，超过日阈值 120 kWh',who:'值班长',push:'已推送'}
+];
+const ALARMS_HIS = [
+  {t:'2026-07-16 18:30',r:'2026-07-16 19:45',n:'总用电越限',lv:'严重',pos:'宏奥厂区',desc:'当日总用电量 542 kWh，超过阈值 520 kWh',who:'系统管理员',ck:'系统管理员',type:'用能'},
+  {t:'2026-07-16 15:20',r:'2026-07-16 16:30',n:'功率因数过低',lv:'紧急',pos:'V80车间',desc:'本月V80车间平均功率因数 0.83，低于阈值 0.85',who:'审计管理员',ck:'值班长',type:'阈值'},
+  {t:'2026-07-15 10:15',r:'2026-07-15 11:20',n:'空调能耗过高',lv:'紧急',pos:'数控车间',desc:'数控车间空调能耗上升速率超过 15%/小时',who:'运维工程师',ck:'运维工程师',type:'趋势'},
+  {t:'2026-07-14 22:10',r:'2026-07-14 23:00',n:'电压波动检测',lv:'严重',pos:'涂装车间',desc:'涂装车间电压波动至 195V，低于正常范围下限',who:'安全管理员',ck:'安全管理员',type:'阈值'},
+  {t:'2026-07-13 09:00',r:'2026-07-13 10:30',n:'照明能耗预警',lv:'一般',pos:'集成车间',desc:'集成车间昨日照明用电 132 kWh，超过日阈值 120 kWh',who:'值班长',ck:'值班长',type:'用能'}
+];
+const YOY_MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+const YOY_RATE = [10.53,8.57,9.76,9.09,8.33,11.54,10.71,11.32,10.20,10.87,11.63,12.50];
+const YOY_CUR = [420,435,451,468,455,478,465,472,460,475,482,490].map(v=>v*1);
+const YOY_PRE = [380,401,411,429,420,428,420,424,417,428,432,436];
+const TEAM_HONGAO = [
+  ['涂装车间','涂装班组',11651,0,11651,'9.7%','2026-07-04'],['冲压车间','模修',6796,4017,10813,'9.0%','2026-07-04'],
+  ['冲压车间','下料',8370,3137,11507,'9.6%','2026-07-06'],['冲压车间','大冲甲',7466,3279,10745,'9.0%','2026-07-06'],
+  ['冲压车间','大冲乙',6847,3340,10187,'8.5%','2026-07-08'],['冲压车间','小冲甲',6932,3510,10442,'8.7%','2026-07-08'],
+  ['冲压车间','小冲乙',11281,3919,15200,'12.7%','2026-07-10'],['数控车间','CNC甲',7170,4585,11755,'9.8%','2026-07-10'],
+  ['数控车间','CNC乙',8828,3344,12172,'10.1%','2026-07-05'],['数控车间','CNC丙',9835,5744,15579,'13.0%','2026-07-07']
+];
+const PROCESS = [
+  ['冲压工艺','冲床A','车门内板','08:00','16:30',1256.34,8.5,'#2563eb','2026-07-04'],
+  ['冲压工艺','冲床B','引擎盖板','08:30','14:42',986.24,6.2,'#2563eb','2026-07-04'],
+  ['焊接工艺','焊接机器人1','车身总成','09:00','14:48',856.78,5.8,'#f59e0b','2026-07-06'],
+  ['焊接工艺','焊接机器人2','底盘焊接','09:15','13:45',723.45,4.5,'#f59e0b','2026-07-06'],
+  ['涂装工艺','底漆线体','车身底漆','07:00','19:00',1865.42,12.0,'#06b6d4','2026-07-08'],
+  ['涂装工艺','面漆线','车身面漆','10:00','20:30',2156.78,10.5,'#06b6d4','2026-07-08'],
+  ['装配工艺','装配线A','整车装配','08:00','15:12',654.32,7.2,'#10b981','2026-07-10'],
+  ['装配工艺','装配线B','内饰装配','08:45','15:33',589.67,6.8,'#10b981','2026-07-10']
+];
+const UNIT_ROWS = [
+  ['2026-07-04',116,14454.27,13008.84],['2026-07-05',74,28115.21,25303.69],['2026-07-06',113,25815.32,23233.79],
+  ['2026-07-07',82,22862.42,20576.18],['2026-07-08',100,15662.72,14096.45],['2026-07-09',67,30099.43,27089.49],
+  ['2026-07-10',67,26376.37,23738.73]
+];
+const REPORT_ROWS = [
+  {n:'数控车间',e:[3382434.3,3393618.4,11184.1],w:[1691.22,1696.81,5.59],a:[15220.95,15271.28,50.33],g:[8456.09,8484.05,27.96]},
+  {n:'冲压车间',e:[3412567.8,3425678.9,13111.1],w:[1706.28,1712.84,6.56],a:[15356.56,15415.56,59.0],g:[8531.42,8564.2,32.78]},
+  {n:'集成车间',e:[1256789.2,1265432.1,8642.9],w:[628.39,632.72,4.32],a:[5655.55,5694.44,38.89],g:[3141.97,3163.58,21.61]},
+  {n:'涂装车间',e:[856234.5,862345.6,6111.1],w:[428.12,431.17,3.06],a:[3853.06,3880.56,27.5],g:[2140.59,2155.86,15.28]},
+  {n:'V80车间',e:[156234.5,158234.6,2000.1],w:[78.12,79.12,1.0],a:[703.06,712.06,9.03],g:[390.59,395.59,5.0]}
+];
+const MANUAL_ROWS = [
+  ['2026-07-02','天然气','涂装车间','125,680.5 m³','356.8 m³'],
+  ['2026-07-02','天然气','面漆线区','126,037.3 m³','385.2 m³'],
+  ['2026-07-02','天然气','电泳区','126,422.5 m³','412.7 m³'],
+  ['2026-07-01','天然气','涂装车间','126,789.3 m³','398.1 m³'],
+  ['2026-07-01','天然气','面漆线区','127,156.8 m³','405.2 m³']
+];
+const METERS = [1,2,3,4,5,6,7,8].map(i=>({
+  loop:'海荣空调面漆线'+i+'#',ct:'1',pt:'1',model:'HRJN-2010C',code:'k5691'+(i-1),uid:'12107210930028_'+i,acc:i%3!==0
+}));
+const TREE = {
+  '数控车间':{'CNC加工区':['SCDL-001电表','SCDL-001-分电表'],'激光区':['激光切割机电表'],'压铆区':['压铆机电表'],'_':['数控车间压缩空气表','数控车间二氧化碳气表']},
+  '冲压车间':{'大冲区（12）':['大冲区总电表'],'小冲区（5）':['小冲区总电表'],'下料区（2）':['下料区电表'],'_':['冲压车间压缩空气表','冲压车间水表']},
+  '集成车间':{'_':['UB线体产线电表','MB线体产线电表','打磨房电表','集成车间水表','集成车间压缩空气表','集成车间氩气表']},
+  '涂装车间':{'底漆线体':['制冷机控制柜（TZZLJ12）','纯水控制柜（TZCS07）'],'面漆线':['二楼喷漆室空调','二楼调漆间空调','RTO动力控制柜'],'_':['涂装车间水表','涂装车间天然气表','涂装车间压缩空气表','涂装车间热量表']},
+  'V80车间':{'控制配电柜（三岛区域）':['三岛区域电表'],'焊接电配电柜（货箱区）':['货箱区电表'],'_':['V80车间压缩空气表','V80车间氩气表']}
+};
+const TREND30 = Array.from({length:30},(_,i)=>13+Math.sin(i/3.2)*2.6+((i*7)%5)*0.55);
+const HIST48 = Array.from({length:48},(_,i)=>600+Math.sin(i/5)*160+((i*13)%7)*22);
+</script>
+<script>
+/* ================= 图表工具（SVG） ================= */
+function lineChart(seriesArr, opt={}){
+  const W=opt.w||340,H=opt.h||160,P={t:12,r:8,b:22,l:34};
+  const all=seriesArr.flatMap(s=>s.data);
+  let mx=Math.max(...all),mn=Math.min(...all);
+  if(mx===mn){mx+=1;mn-=1}
+  const pad=(mx-mn)*0.12; mx+=pad; mn=Math.max(0,mn-pad);
+  const iw=W-P.l-P.r, ih=H-P.t-P.b;
+  const X=i=>P.l+iw*i/(seriesArr[0].data.length-1);
+  const Y=v=>P.t+ih*(1-(v-mn)/(mx-mn));
+  let g='';
+  for(let i=0;i<=3;i++){
+    const y=P.t+ih*i/3, v=mx-(mx-mn)*i/3;
+    g+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#eef2f7"/>`+
+       `<text x="${P.l-5}" y="${y+3.5}" font-size="8.5" fill="#94a3b8" text-anchor="end">${fmtN(v)}</text>`;
+  }
+  let paths='';
+  seriesArr.forEach(s=>{
+    const pts=s.data.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    if(s.area){
+      paths+=`<polygon points="${P.l},${P.t+ih} ${pts} ${W-P.r},${P.t+ih}" fill="${s.color}" opacity="0.09"/>`;
+    }
+    paths+=`<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${s.dash?'stroke-dasharray="4 3"':''}/>`;
+  });
+  let labels='';
+  const lbls=opt.labels||[];
+  const step=Math.ceil(lbls.length/(opt.maxLbl||6));
+  lbls.forEach((l,i)=>{ if(i%step===0||i===lbls.length-1)
+    labels+=`<text x="${X(i)}" y="${H-6}" font-size="8.5" fill="#94a3b8" text-anchor="middle">${l}</text>`;});
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}${paths}${labels}</svg>`;
+}
+function barChart(vals, labels, opt={}){
+  const W=opt.w||340,H=opt.h||160,P={t:12,r:8,b:22,l:34};
+  const colors=opt.colors|| vals.map(()=>opt.color||'#2563eb');
+  const mx=Math.max(...vals)*1.15;
+  const iw=W-P.l-P.r, ih=H-P.t-P.b, n=vals.length;
+  const bw=Math.min(20, iw/n*0.55);
+  let g='';
+  for(let i=0;i<=3;i++){
+    const y=P.t+ih*i/3;
+    g+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#eef2f7"/>`+
+       `<text x="${P.l-5}" y="${y+3.5}" font-size="8.5" fill="#94a3b8" text-anchor="end">${fmtN(mx*(1-i/3))}</text>`;
+  }
+  let bars='',lb='';
+  vals.forEach((v,i)=>{
+    const x=P.l+iw*(i+0.5)/n-bw/2, h=ih*v/mx, y=P.t+ih-h;
+    bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3.5" fill="${colors[i]}"/>`;
+    if(labels) lb+=`<text x="${(x+bw/2)}" y="${H-6}" font-size="8.5" fill="#94a3b8" text-anchor="middle">${labels[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}${bars}${lb}</svg>`;
+}
+function groupBar(a,b,labels,ca,cb,opt={}){
+  const W=340,H=opt.h||170,P={t:12,r:8,b:22,l:38};
+  const mx=Math.max(...a,...b)*1.15;
+  const iw=W-P.l-P.r, ih=H-P.t-P.b, n=a.length, gw=iw/n, bw=Math.min(11,gw*0.28);
+  let g='';
+  for(let i=0;i<=3;i++){
+    const y=P.t+ih*i/3;
+    g+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#eef2f7"/>`+
+       `<text x="${P.l-5}" y="${y+3.5}" font-size="8.5" fill="#94a3b8" text-anchor="end">${fmtN(mx*(1-i/3))}</text>`;
+  }
+  let bars='',lb='';
+  for(let i=0;i<n;i++){
+    const cx=P.l+gw*(i+0.5);
+    const h1=ih*a[i]/mx, h2=ih*b[i]/mx;
+    bars+=`<rect x="${(cx-bw-1.5).toFixed(1)}" y="${(P.t+ih-h1).toFixed(1)}" width="${bw}" height="${h1.toFixed(1)}" rx="2.5" fill="${ca}"/>`;
+    bars+=`<rect x="${(cx+1.5).toFixed(1)}" y="${(P.t+ih-h2).toFixed(1)}" width="${bw}" height="${h2.toFixed(1)}" rx="2.5" fill="${cb}"/>`;
+    lb+=`<text x="${cx}" y="${H-6}" font-size="8.5" fill="#94a3b8" text-anchor="middle">${labels[i]}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}${bars}${lb}</svg>`;
+}
+function donut(items){
+  const total=items.reduce((s,x)=>s+x[1],0);
+  const R=54,C=2*Math.PI*R;let off=0,segs='';
+  items.forEach(x=>{
+    const frac=x[1]/total, len=frac*C;
+    segs+=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${x[2]}" stroke-width="20" stroke-dasharray="${(len-1.5).toFixed(1)} ${(C-len+1.5).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"/>`;
+    off+=len;
+  });
+  return `<svg viewBox="0 0 140 140" style="width:128px;flex-shrink:0">${segs}
+    <text x="70" y="66" text-anchor="middle" font-size="16" font-weight="800" fill="#1e293b">${fmtN(total)}</text>
+    <text x="70" y="82" text-anchor="middle" font-size="9" fill="#94a3b8">总能耗 kWh·万</text></svg>`;
+}
+function fmtN(v){
+  if(v>=1e6) return (v/1e6).toFixed(1)+'M';
+  if(v>=1e4) return (v/1e4).toFixed(1)+'w';
+  if(v>=1e3) return (v/1e3).toFixed(1)+'K';
+  return Math.round(v*10)/10+'';
+}
+function fmt(v){return v.toLocaleString('zh-CN')}
+const stBadge=s=>s==='正常'?'b-green':(s==='异常'?'b-red':'b-gray');
+const lvBadge=l=>l==='严重'?'b-red':(l==='紧急'?'b-orange':'b-blue');
+
+/* ================= 页面渲染 ================= */
+const V={};
+/* ---- 首页 ---- */
+let homeGranularity='日', trendType='电', homeSearch='', homeDate='2026-07-29', homeEnergyType='电', homeWorkshopEnergy='电';
+V.home=()=>{
+  const rows=OVERVIEW[homeGranularity]||[];
+  const filt=homeSearch?rows.filter(r=>r[0].includes(homeSearch)):rows;
+  const eLblMap={'日':'今日','月':'当月','年':'当年'};
+  const eCmpMap={'日':'昨日','月':'上月','年':'去年'};
+  const kpis=filt.map(r=>{
+    const m=ENERGY_META[r[0]];
+    const up=r[3].startsWith('+');
+    return `<div class="kpi" style="display:flex;flex-direction:column;gap:6px;padding:12px 13px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div class="ico" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:${m.bg};color:${m.c}">${m.ico}</div>
+        <span class="pct ${up?'up':'down'}" style="position:static;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px">${r[3]}</span>
+      </div>
+      <div style="font-size:13px;font-weight:600;color:var(--text)">${r[0]}</div>
+      <div style="font-size:18px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-0.3px">${r[1]}<small style="font-size:10.5px;font-weight:500;color:var(--text3);margin-left:2px">${r[2]}</small></div>
+      <div style="font-size:10px;color:var(--text3)">${eCmpMap[homeGranularity]} ${r[4]} · ${r[5]}</div>
+    </div>`;
+  }).join('');
+  /* 根据选中能源类型获取对应数据 */
+  const eMeta=ENERGY_META[homeEnergyType];
+  const eRow=(rows.find(r=>r[0]===homeEnergyType)||rows[0]);
+  const eUp=eRow&&eRow[3]?eRow[3].startsWith('+'):true;
+  const eVal=eRow?eRow[1]:'-';
+  const eUnit=eRow?eRow[2]:'';
+  const ePct=eRow?eRow[3]:'';
+  const hc=HOME_CARD[homeGranularity]||HOME_CARD['日'];
+  const m=ENERGY_META[trendType];
+  const energyTypes=Object.keys(ENERGY_META);
+  return `
+  <div class="card" style="background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;box-shadow:0 8px 22px rgba(37,99,235,.35)">
+    <div style="font-size:12px;opacity:.85">实时监控能源消耗</div>
+    <div style="font-size:26px;font-weight:800;margin:6px 0 2px">${eVal} <span style="font-size:13px;font-weight:500">${eUnit}</span></div>
+    <div style="font-size:11.5px;opacity:.85">${eLblMap[homeGranularity]}用${homeEnergyType} · ${eCmpMap[homeGranularity]} ${ePct}</div>
+    <div class="row" style="margin-top:12px;gap:16px;font-size:11.5px;opacity:.95">
+      <span>🏭 车间 <b>5</b> 个</span><span>📡 采集器 <b>34</b> 个</span><span>⚙️ 表计 <b>50</b> 个</span>
+    </div>
+  </div>
+  <div class="seg-wrap">
+    <div class="seg">${['日','月','年'].map(g=>`<button class="${g===homeGranularity?'on':''}" onclick="switchGran('${g}')">${g}</button>`).join('')}</div>
+    <div class="date-picker"><button class="dp-btn" onclick="shiftDate(-1)">‹</button><span>📅</span> ${homeDate}<button class="dp-btn" onclick="shiftDate(1)">›</button></div>
+  </div>
+  <div class="grid2">${kpis}</div>
+  <div class="sec-title">能耗趋势分析</div>
+  <div class="card">
+    <div class="chips" style="margin-bottom:6px">${Object.keys(ENERGY_META).map(t=>`<button class="chip ${t===trendType?'on':''}" onclick="trendType='${t}';render()">${t}</button>`).join('')}</div>
+    ${lineChart([{data:TREND30.map(v=>v*(trendType==='电'?1:0.6)),color:m.c,area:true}],{labels:['07-01','','','','','07-29'],h:150,maxLbl:2})}
+    <div class="legend"><span><i style="background:${m.c}"></i>${trendType}（万${m.u}/日）</span></div>
+  </div>
+  <div class="sec-title">车间能耗分布</div>
+  <div class="card">
+    <div class="chips" style="margin-bottom:10px">${Object.keys(ENERGY_META).map(t=>`<button class="chip ${t===homeWorkshopEnergy?'on':''}" onclick="homeWorkshopEnergy='${t}';render()">${t}</button>`).join('')}</div>
+    ${(()=>{const wd=WORKSHOP_DIST[homeWorkshopEnergy]||WORKSHOP_DIST['电'];const dMax=Math.max(...wd.map(x=>x[1]));const eu=ENERGY_META[homeWorkshopEnergy]||ENERGY_META['电'];return `<div class="row" style="gap:8px">
+    ${donut(wd)}
+    <div style="flex:1">
+      ${wd.map(x=>`<div class="bar-row" style="margin-bottom:8px">
+        <div class="bt"><span style="font-size:11.5px"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${x[2]};margin-right:5px"></i>${x[0]}</span><b style="font-size:11.5px">${x[1]}${eu.u}</b></div>
+        <div class="track" style="height:6px"><div class="fill" style="width:${x[1]/dMax*100}%;background:${x[2]}"></div></div>
+      </div>`).join('')}
+    </div>
+  </div>`})()}
+  </div>
+  <div class="sec-title">车间用能统计</div>
+  ${Object.entries(WS_STAT).map(([w,cfg])=>`<div class="card">
+    <div class="row" style="margin-bottom:8px"><span style="font-size:17px">${cfg.ico}</span><b style="font-size:14px">${w}</b>
+    <span class="badge b-blue" style="margin-left:auto">${cfg.rows.length} 类能源</span></div>
+    <table class="tbl"><tr><th>能源</th><th>今日</th><th>当月</th><th>当年</th></tr>
+    ${cfg.rows.map(r=>{const em=ENERGY_META[r[0]];return `<tr><td><span style="color:${em.c}">${em.ico}</span> ${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`}).join('')}
+    </table>
+  </div>`).join('')}`;
+};
+/* ---- 实时监测 ---- */
+let rtFilter='全部', rtKw='';
+V.realtime=()=>{
+  const list=DEVICES.filter(d=>(rtFilter==='全部'||d.st===rtFilter)&&(rtKw===''||d.n.includes(rtKw)||d.p.includes(rtKw)));
+  const cnt={全部:DEVICES.length,正常:0,异常:0,离线:0};
+  DEVICES.forEach(d=>cnt[d.st]++);
+  return `
+  <div class="search">🔍<input placeholder="搜索设备名称 / 位置" value="${rtKw}" oninput="rtKw=this.value;renderKeep(this)"></div>
+  <div class="card" style="display:flex;align-items:center;gap:8px;padding:12px 14px">
+    <div style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0">设备状态：</div>
+    <div style="flex:1;display:flex;gap:8px">
+      ${['全部','正常','异常','离线'].map(f=>{
+        const colors={全部:['#2563eb','#eff6ff'],正常:['#10b981','#ecfdf5'],异常:['#f59e0b','#fffbeb'],离线:['#ef4444','#fef2f2']};
+        const [c,bg]=colors[f];
+        const active=f===rtFilter;
+        return `<button onclick="rtFilter='${f}';render()" style="flex:1;border:none;border-radius:8px;padding:6px 0;font-size:12.5px;font-weight:700;color:${active?'#fff':c};background:${active?c:bg};cursor:pointer;transition:.2s">${f}<span style="margin-left:2px">${cnt[f]}</span></button>`;
+      }).join('')}
+    </div>
+  </div>
+  ${list.length?list.map((d,i)=>{
+    const m=ENERGY_META[d.t];
+    return `<div class="card" onclick="go('history')" style="cursor:pointer">
+    <div class="row" style="margin-bottom:4px">
+      <div class="lico" style="background:${m.bg};color:${m.c};width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px">${m.ico}</div>
+      <div style="flex:1;min-width:0"><div class="lt" style="font-size:13.5px;font-weight:700">${d.n}</div>
+      <div style="font-size:10.5px;color:var(--text3);margin-top:2px">宏奥厂区/${d.p}</div></div>
+      <span class="badge ${stBadge(d.st)}"><span class="dot"></span>${d.st}</span>
+    </div>
+    <div class="dl">${d.d.map(x=>`<div class="di"><div class="k">${x[0]}</div><div class="v" style="${x[1]==='-'?'color:#cbd5e1':''}">${x[1]}</div></div>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:9px;font-size:10.5px;color:var(--text3)"><span>更新时间：${d.st==='离线'?'-':'2026-07-29 14:41:30'}</span><span style="color:var(--primary)">查看历史曲线 ›</span></div>
+  </div>`}).join(''):'<div class="empty"><div class="eico">📭</div>没有符合条件的设备</div>'}`;
+};
+/* ---- 历史数据 ---- */
+let histRange='近24h';
+V.history=()=>`
+  <div class="card">
+    <div class="row" style="margin-bottom:10px"><b style="font-size:14px">SCDL-001-分电表</b><span class="badge b-green" style="margin-left:auto"><span class="dot"></span>正常</span></div>
+    <div style="font-size:11px;color:var(--text3)">测点：吸收有功电能一次侧（用电量）</div>
+  </div>
+  <div class="seg">${['近24h','近7天','近30天','自定义'].map(r=>`<button class="${r===histRange?'on':''}" onclick="histRange='${r}';render()">${r}</button>`).join('')}</div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:13px">历史曲线</b><button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="toast('已导出 CSV 数据')">⬇ 下载</button></div>
+    ${lineChart([{data:HIST48,color:'#2563eb',area:true}],{labels:['07-28 15:00','','07-29 03:00','','07-29 14:00'],h:180,maxLbl:3})}
+    <div class="legend"><span><i style="background:#2563eb"></i>用电量 kWh</span></div>
+  </div>
+  <div class="grid3">
+    <div class="card" style="margin:0;padding:11px;text-align:center"><div style="font-size:10.5px;color:var(--text3)">最大值</div><div style="font-size:16px;font-weight:800;margin-top:3px">815.1</div></div>
+    <div class="card" style="margin:0;padding:11px;text-align:center"><div style="font-size:10.5px;color:var(--text3)">最小值</div><div style="font-size:16px;font-weight:800;margin-top:3px">438.6</div></div>
+    <div class="card" style="margin:0;padding:11px;text-align:center"><div style="font-size:10.5px;color:var(--text3)">平均值</div><div style="font-size:16px;font-weight:800;margin-top:3px">612.4</div></div>
+  </div>
+  <div class="sec-title">数据明细</div>
+  <div class="card"><table class="tbl"><tr><th>时间</th><th>用电量(kWh)</th><th>环比</th></tr>
+    ${[['07-29 14:00',789.2,'+2.1%'],['07-29 13:00',772.8,'+1.4%'],['07-29 12:00',762.1,'-0.8%'],['07-29 11:00',768.3,'+3.2%'],['07-29 10:00',744.5,'+1.9%'],['07-29 09:00',730.6,'+8.4%']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="color:${r[2].startsWith('+')?'var(--red)':'var(--green)'}">${r[2]}</td></tr>`).join('')}
+  </table></div>`;
+</script>
+<script>
+/* ---- 分析中心（含子页切换） ---- */
+let anaTab='trend', anaEnergy='电', anaRange='近30天', anaNode=['宏奥厂区'];
+let yoymomGranularity='日', yoymomDate='2026-07-29', yoymomType='同比';
+let procFrom='2026-07-01', procTo='2026-07-31';
+let unitFrom='2026-07-01', unitTo='2026-07-31';
+let teamFrom='2026-07-01', teamTo='2026-07-31';
+/* 报警筛选 */
+let afName='', afType='', afLevel='', afEnergy='', afPush='全部', afFrom='', afTo='';
+const ANA_TABS=[['trend','用能趋势'],['yoymom','同环比分析'],['team','班组分析'],['process','工艺能耗'],['unit','单位能耗']];
+V.analysis=()=>{
+  let body='';
+  if(anaTab==='trend') body=anaTrend();
+  else if(anaTab==='yoymom') body=anaYoymom();
+  else if(anaTab==='team') body=anaTeam();
+  else if(anaTab==='process') body=anaProcess();
+  else body=anaUnit();
+  return `<div class="chips">${ANA_TABS.map(t=>`<button class="chip ${anaTab===t[0]?'on':''}" onclick="anaTab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>${body}`;
+};
+const nodeSelector=(multi)=>{
+  const sel=Array.isArray(anaNode)?anaNode:[anaNode];
+  let lbl,txt,sub='';
+  if(multi){
+    lbl='能源节点（可多选）';
+    txt=sel.length===0?'未选择':(sel.length===1?sel[0]:`已选 ${sel.length} 个节点`);
+    sub=sel.length>1?sel.join('、'):'';
+  } else {
+    lbl='当前能源节点';
+    txt=sel[0]||'未选择';
+  }
+  return `
+  <div class="card row" style="padding:11px 13px;cursor:pointer" onclick="openNodeSheet(${multi?1:0})">
+    <span style="font-size:15px">🏭</span>
+    <div style="flex:1"><div style="font-size:10.5px;color:var(--text3)">${lbl}</div><b style="font-size:13.5px">${txt}</b>${sub?`<div style="font-size:10.5px;color:var(--text2);margin-top:2px">${sub}</div>`:''}</div>
+    <span class="arrow" style="color:#cbd5e1">▾</span>
+  </div>`;
+};
+const energyChips=()=>`<div class="chips">${Object.keys(ENERGY_META).map(t=>`<button class="chip ${t===anaEnergy?'on':''}" onclick="anaEnergy='${t}';render()">${ENERGY_META[t].ico} ${t}</button>`).join('')}</div>`;
+function anaTrend(){
+  const m=ENERGY_META[anaEnergy];
+  return `${nodeSelector()}${energyChips()}
+  <div class="seg">${['近30天','近12月','近5年','自定义'].map(r=>`<button class="${r===anaRange?'on':''}" onclick="anaRange='${r}';render()">${r}</button>`).join('')}</div>
+  <div class="grid2">
+    <div class="kpi"><div class="name">总用${anaEnergy}量</div><div class="val" style="color:${m.c}">480.00<small>万${m.u}</small></div></div>
+    <div class="kpi"><div class="name">日均用${anaEnergy}量</div><div class="val">16.00<small>万${m.u}</small></div></div>
+    <div class="kpi"><div class="name">最大日用量</div><div class="val" style="color:var(--red)">19.21<small>万${m.u}</small></div><div class="cmp">07-18</div></div>
+    <div class="kpi"><div class="name">最小日用量</div><div class="val" style="color:var(--green)">12.96<small>万${m.u}</small></div><div class="cmp">07-05</div></div>
+  </div>
+  <div class="sec-title">用${anaEnergy}趋势详情</div>
+  <div class="card">
+    ${lineChart([{data:TREND30,color:m.c,area:true}],{labels:['07-01','07-08','07-15','07-22','07-29'],h:170,maxLbl:5})}
+    <div class="legend"><span><i style="background:${m.c}"></i>当前值（万${m.u}）</span></div>
+  </div>
+  <div class="card"><table class="tbl"><tr><th>日期</th><th>用量(万${m.u})</th><th>较前日</th></tr>
+  ${[['07-29',15.43,'+3.9%'],['07-28',14.85,'-2.1%'],['07-27',15.17,'+1.2%'],['07-26',14.99,'+4.6%'],['07-25',14.33,'-1.8%']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="color:${r[2].startsWith('+')?'var(--red)':'var(--green)'}">${r[2]}</td></tr>`).join('')}</table></div>`;
+}
+function anaYoymom(){
+  const isYoy=yoymomType==='同比';
+  const preLabel=isYoy?'去年同期':'上期';
+  const barCur=[10594,3991,2728,3694];
+  const barPre=isYoy?[16586,2730,1800,2540]:[10120,3820,2610,3520];
+  const cats=['宏奥厂区','涂装','数控','冲压'];
+  const rows=isYoy?[
+    ['宏奥厂区',10594.19,8475.35,2118.84,1250,16586.32,-36.13],
+    ['涂装车间',3990.50,3192.40,798.10,420,2729.65,46.19],
+    ['数控车间',2728.00,2182.40,545.60,380,1800.00,51.56],
+    ['冲压车间',3694.25,2955.40,738.85,350,2540.31,45.43]
+  ]:[
+    ['宏奥厂区',10594.19,8475.35,2118.84,1250,10120.55,4.68],
+    ['涂装车间',3990.50,3192.40,798.10,420,3820.10,4.46],
+    ['数控车间',2728.00,2182.40,545.60,380,2610.00,4.52],
+    ['冲压车间',3694.25,2955.40,738.85,350,3520.18,4.94]
+  ];
+  return `
+  <div class="seg">${['同比','环比'].map(r=>`<button class="${r===yoymomType?'on':''}" onclick="yoymomType='${r}';render()">${r}</button>`).join('')}</div>
+  ${nodeSelector(true)}
+  ${energyChips()}
+  <div class="seg-wrap">
+    <div class="seg">${['日','月','年'].map(g=>`<button class="${g===yoymomGranularity?'on':''}" onclick="yoymomSwitchGran('${g}')">${g}</button>`).join('')}</div>
+    <div class="date-picker"><button class="dp-btn" onclick="yoymomShiftDate(-1)">‹</button><span>📅</span> ${yoymomDate}<button class="dp-btn" onclick="yoymomShiftDate(1)">›</button></div>
+  </div>
+  <div class="sec-title">能耗对比图<span class="more">本期 vs ${preLabel}</span></div>
+  <div class="card">
+    ${groupBar(barCur,barPre,cats,'#2563eb','#94a3b8')}
+    <div class="legend"><span><i style="background:#2563eb"></i>本期 kWh</span><span><i style="background:#94a3b8"></i>${preLabel} kWh</span></div>
+  </div>
+  <div class="sec-title">详细数据</div>
+  ${rows.map(r=>`
+  <div class="card">
+    <div class="row" style="margin-bottom:4px"><b style="font-size:13.5px">${r[0]}</b>
+    <span class="badge ${r[6]>0?'b-red':'b-green'}" style="margin-left:auto">${r[6]>0?'↑':'↓'} ${Math.abs(r[6])}%</span></div>
+    <div class="dl">
+      <div class="di"><div class="k">本期能耗</div><div class="v">${fmt(r[1])} kWh</div></div>
+      <div class="di"><div class="k">${preLabel}能耗</div><div class="v">${fmt(r[5])} kWh</div></div>
+      <div class="di"><div class="k">生产能耗</div><div class="v">${fmt(r[2])}</div></div>
+      <div class="di"><div class="k">待机能耗</div><div class="v">${fmt(r[3])}</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--text3)">产量 ${r[4]} 件</div>
+  </div>`).join('')}`;
+}
+function anaTeam(){
+  const list=TEAM_HONGAO.filter(r=>r[6]>=teamFrom && r[6]<=teamTo);
+  const wsum=list.reduce((s,r)=>s+r[2],0), nsum=list.reduce((s,r)=>s+r[3],0);
+  const dt='style="flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;font-size:12.5px;color:var(--text2);background:#fff"';
+  return `${energyChips()}
+  <div class="card" style="padding:11px 13px">
+    <div class="row" style="gap:8px">
+      <input type="date" ${dt} value="${teamFrom}" onchange="teamFrom=this.value">
+      <span style="color:var(--text3);align-self:center">~</span>
+      <input type="date" ${dt} value="${teamTo}" onchange="teamTo=this.value">
+      <button class="btn btn-pri btn-sm" style="margin-left:auto;white-space:nowrap" onclick="render()">查询</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="kpi"><div class="ico" style="background:#fffbeb;color:#f59e0b">🌞</div><div class="name">白班合计</div><div class="val">${fmt(wsum)}<small>kWh</small></div><div class="cmp">平均 ${fmt(Math.round(wsum/Math.max(list.length,1)))} kWh</div></div>
+    <div class="kpi"><div class="ico" style="background:#eef2ff;color:#6366f1">🌙</div><div class="name">夜班合计</div><div class="val">${fmt(nsum)}<small>kWh</small></div><div class="cmp">平均 ${fmt(Math.round(nsum/Math.max(list.length,1)))} kWh</div></div>
+    <div class="kpi"><div class="ico" style="background:#eff6ff;color:#2563eb">⚡</div><div class="name">总能耗</div><div class="val">${fmt(wsum+nsum)}<small>kWh</small></div></div>
+    <div class="kpi"><div class="ico" style="background:#ecfdf5;color:#10b981">👥</div><div class="name">班组数量</div><div class="val">${list.length}<small>个</small></div></div>
+  </div>
+  ${list.length?`
+  <div class="sec-title">班组能耗明细<span class="more">白班 / 夜班</span></div>
+  ${list.map(r=>`<div class="card" style="padding:12px 14px">
+    <div class="row"><b style="font-size:13.5px">${r[1]}</b><span style="font-size:10.5px;color:var(--text3)">${r[0]}</span>
+      <span class="badge b-blue" style="margin-left:auto">占比 ${r[5]}</span></div>
+    <div class="row" style="margin-top:9px;gap:4px;height:10px;border-radius:6px;overflow:hidden">
+      <div style="height:100%;background:#fbbf24;width:${r[2]/(r[4])*100}%"></div>
+      <div style="height:100%;background:#6366f1;width:${r[3]/(r[4])*100}%"></div>
+    </div>
+    <div class="row" style="margin-top:7px;font-size:11px;color:var(--text2);justify-content:space-between">
+      <span>🌞 白班 <b>${fmt(r[2])}</b></span><span>🌙 夜班 <b>${fmt(r[3])}</b></span><span>合计 <b>${fmt(r[4])}</b></span>
+    </div>
+  </div>`).join('')}`:`
+  <div style="text-align:center;color:var(--text3);font-size:12.5px;padding:32px">该时间范围内暂无班组能耗数据</div>`}`;
+}
+function anaProcess(){
+  const list=PROCESS.filter(p=>p[8]>=procFrom && p[8]<=procTo);
+  const dt='style="flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;font-size:12.5px;color:var(--text2);background:#fff"';
+  return `
+  <div class="card" style="padding:11px 13px">
+    <div class="row" style="gap:8px">
+      <input type="date" ${dt} value="${procFrom}" onchange="procFrom=this.value">
+      <span style="color:var(--text3);align-self:center">~</span>
+      <input type="date" ${dt} value="${procTo}" onchange="procTo=this.value">
+      <button class="btn btn-pri btn-sm" style="margin-left:auto;white-space:nowrap" onclick="render()">查询</button>
+    </div>
+  </div>
+  ${list.length?list.map(p=>`<div class="card">
+    <div class="row"><span class="badge" style="background:${p[7]}18;color:${p[7]}">${p[0]}</span><b style="font-size:13.5px">${p[1]}</b>
+    <span style="margin-left:auto;font-size:11px;color:var(--text3)">${p[8]} · ${p[6]} h</span></div>
+    <div class="dl">
+      <div class="di"><div class="k">产品</div><div class="v" style="font-size:12.5px">${p[2]}</div></div>
+      <div class="di"><div class="k">能耗</div><div class="v" style="color:${p[7]}">${fmt(p[5])} kWh</div></div>
+      <div class="di"><div class="k">开始时间</div><div class="v" style="font-size:12.5px">${p[3]}</div></div>
+      <div class="di"><div class="k">结束时间</div><div class="v" style="font-size:12.5px">${p[4]}</div></div>
+    </div>
+  </div>`).join(''):'<div class="card" style="text-align:center;color:var(--text3);padding:20px;font-size:13px">该时间范围内暂无工艺能耗数据</div>'}`;
+}
+function anaUnit(){
+  const list=UNIT_ROWS.filter(r=>r[0]>=unitFrom && r[0]<=unitTo);
+  const dt='style="flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;font-size:12.5px;color:var(--text2);background:#fff"';
+  return `${nodeSelector()}
+  <div class="card" style="padding:11px 13px">
+    <div class="row" style="gap:8px">
+      <input type="date" ${dt} value="${unitFrom}" onchange="unitFrom=this.value">
+      <span style="color:var(--text3);align-self:center">~</span>
+      <input type="date" ${dt} value="${unitTo}" onchange="unitTo=this.value">
+      <button class="btn btn-pri btn-sm" style="margin-left:auto;white-space:nowrap" onclick="render()">查询</button>
+    </div>
+  </div>
+  ${list.length?`
+  <div class="sec-title">单耗趋势<span class="more">kWh/件</span></div>
+  <div class="card">
+    ${barChart(list.map(r=>r[2]/r[1]),list.map(r=>r[0]),{color:'#8b5cf6',h:160})}
+    <div class="legend"><span><i style="background:#8b5cf6"></i>实际单耗（kWh/件）</span></div>
+  </div>
+  <div class="sec-title">明细数据</div>
+  <div class="card"><div class="tbl-wrap"><table class="tbl">
+    <tr><th>日期</th><th>产量</th><th>能耗(kWh)</th><th>有效能耗</th><th>单耗</th></tr>
+    ${list.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${fmt(r[2])}</td><td>${fmt(r[3])}</td><td><b>${(r[2]/r[1]).toFixed(1)}</b></td></tr>`).join('')}
+  </table></div></div>`:`
+  <div style="text-align:center;color:var(--text3);font-size:12.5px;padding:32px">该时间范围内暂无单位能耗数据</div>`}`;
+}
+</script>
+<script>
+/* ---- 报警中心 ---- */
+let alarmTab='rt';
+/* 筛选逻辑（rt/his 共用，对缺少 type/et/push 字段的历史记录做守卫） */
+const matchAlarm=a=>{
+  if(afName && !a.n.includes(afName)) return false;
+  if(afLevel && afLevel!=='全部' && a.lv!==afLevel) return false;
+  if(afType && afType!=='全部' && a.type!==undefined && a.type!==afType) return false;
+  if(afEnergy && afEnergy!=='全部' && a.et!==undefined && a.et!==afEnergy) return false;
+  if(afPush!=='全部' && a.push!==undefined && a.push!==afPush) return false;
+  if(afFrom && a.t.slice(0,10)<afFrom) return false;
+  if(afTo && a.t.slice(0,10)>afTo) return false;
+  return true;
+};
+/* 确认实时报警：弹出备注填写框 */
+function ackAlarm(i){
+  const a=ALARMS_RT.filter(matchAlarm)[i]; if(!a) return;
+  sheet.innerHTML=`<div class="sh"><b>确认报警</b><button class="x" onclick="closeSheet()">✕</button></div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:12px">${a.n}<span style="color:var(--text3);margin-left:6px">${a.pos}</span></div>
+    <div class="field" style="margin-bottom:14px"><label>备注信息</label><textarea id="ack-note" rows="3" placeholder="请填写处理说明 / 备注（选填）" style="width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:14px;background:#fbfcfe;color:var(--text);outline:none;resize:none;font-family:inherit">${a.note||''}</textarea></div>
+    <div class="row" style="gap:10px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeSheet()">取消</button>
+      <button class="btn btn-pri" style="flex:1" onclick="doAck(${i})">确认</button></div>`;
+  mask.classList.add('show');
+}
+function doAck(i){
+  const a=ALARMS_RT.filter(matchAlarm)[i]; if(!a){closeSheet();return;}
+  a.ack=true; a.note=(document.getElementById('ack-note').value||'').trim();
+  closeSheet(); render(); toast('报警已确认 ✅'+(a.note?'（备注已记录）':''));
+}
+V.alarm=()=>{
+  const filtRT=ALARMS_RT.filter(matchAlarm);
+  const filtHIS=ALARMS_HIS.filter(matchAlarm);
+  let body='';
+  if(alarmTab==='rt') body=filtRT.length?filtRT.map((a,i)=>`<div class="card" style="border-left:3px solid ${a.lv==='严重'?'var(--red)':a.lv==='紧急'?'var(--orange)':'var(--primary)'}">
+    <div class="row"><span class="badge ${lvBadge(a.lv)}">${a.lv}</span><b style="font-size:13.5px">${a.n}</b>
+      <span style="margin-left:auto;font-size:10.5px;color:var(--text3)">${a.t.slice(5)}</span></div>
+    <div style="font-size:12px;color:var(--text2);margin:8px 0;line-height:1.55">${a.desc}</div>
+    <div class="row" style="font-size:10.5px;color:var(--text3);gap:10px;flex-wrap:wrap">
+      <span>📍 ${a.pos}</span><span>🏷 ${a.type}</span><span>👤 ${a.who}</span>
+      <span class="badge ${a.push==='已推送'?'b-green':'b-red'}" style="margin-left:auto">${a.push}</span>
+    </div>
+    ${a.ack?`<div class="row" style="margin-top:10px;gap:8px;align-items:center">
+      <span class="badge b-green" style="font-size:11px">✓ 已确认</span>
+      ${a.note?`<span style="font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">备注：${a.note}</span>`:''}
+    </div>`:`<div class="row" style="margin-top:10px;gap:8px">
+      <button class="btn btn-pri btn-sm" style="flex:1" onclick="ackAlarm(${i})">确认</button>
+    </div>`}
+  </div>`).join(''):`<div style="text-align:center;color:var(--text3);font-size:12.5px;padding:32px">未找到符合条件的报警记录</div>`;
+  else body=filtHIS.length?filtHIS.map(a=>`<div class="card">
+    <div class="row"><span class="badge ${lvBadge(a.lv)}">${a.lv}</span><b style="font-size:13.5px">${a.n}</b>
+      <span class="badge" style="margin-left:auto;background:#eef2ff;color:#6366f1">${a.type}</span></div>
+    <div style="font-size:12px;color:var(--text2);margin:8px 0;line-height:1.55">${a.desc}</div>
+    <div class="dl">
+      <div class="di"><div class="k">报警时间</div><div class="v" style="font-size:11.5px">${a.t}</div></div>
+      <div class="di"><div class="k">确认时间</div><div class="v" style="font-size:11.5px">${a.r}</div></div>
+      <div class="di"><div class="k">位置</div><div class="v" style="font-size:11.5px">${a.pos}</div></div>
+      <div class="di"><div class="k">确认人</div><div class="v" style="font-size:11.5px">${a.ck}</div></div>
+    </div>
+  </div>`).join(''):`<div style="text-align:center;color:var(--text3);font-size:12.5px;padding:32px">未找到符合条件的报警记录</div>`;
+  /* 筛选条件（可清除 chips） */
+  const afChips=[
+    afName?{k:'name',t:'名称·'+afName}:null,
+    (afType&&afType!=='全部')?{k:'type',t:'类型·'+afType}:null,
+    (afLevel&&afLevel!=='全部')?{k:'level',t:'级别·'+afLevel}:null,
+    (afEnergy&&afEnergy!=='全部')?{k:'energy',t:'能源·'+afEnergy}:null,
+    (afPush!=='全部')?{k:'push',t:'推送·'+afPush}:null,
+    (afFrom||afTo)?{k:'time',t:'时间·'+(afFrom||'—')+'~'+(afTo||'—')}:null
+  ].filter(Boolean);
+  const afActive=afChips.length>0;
+  const filtCur=alarmTab==='rt'?filtRT:filtHIS;
+  const filtTotal=alarmTab==='rt'?ALARMS_RT:ALARMS_HIS;
+  const filterCard=(alarmTab==='rt'||alarmTab==='his')?`<div class="card row" style="padding:10px 13px;cursor:pointer" onclick="openAlarmFilter()">
+    <span style="font-size:15px;color:var(--text3)">🔍</span>
+    <span style="flex:1;font-size:13px;color:var(--text3)">搜索报警信息...</span>
+    ${filtCur.length!==filtTotal.length?`<span class="badge b-blue" style="margin-left:6px;font-size:10px;flex-shrink:0">${filtCur.length}</span>`:''}
+    <span class="arrow" style="color:#cbd5e1;flex-shrink:0">▾</span>
+  </div>`:'';
+  const chipsRow=afChips.length?`<div class="af-chips">${afChips.map(c=>`<span class="chip-x" onclick="clearAf('${c.k}')">${c.t}<b>✕</b></span>`).join('')}</div>`:'';
+  return `<div class="seg">
+    <button class="${alarmTab==='rt'?'on':''}" onclick="alarmTab='rt';render()">实时报警 <span style="color:var(--red)">${alarmTab==='rt'?filtRT.length:ALARMS_RT.length}</span></button>
+    <button class="${alarmTab==='his'?'on':''}" onclick="alarmTab='his';render()">历史报警 <span style="color:var(--text3)">${alarmTab==='his'?filtHIS.length:ALARMS_HIS.length}</span></button>
+  </div>${filterCard}${chipsRow}${body}`;
+};
+/* ---- 用能报表 ---- */
+const REP_ENERGY=[
+  {k:'e',label:'电',unit:'kWh',color:'#2563eb',dot:'#2563eb'},
+  {k:'w',label:'水',unit:'m\u00b3',color:'#16a34a',dot:'#16a34a'},
+  {k:'a',label:'压缩空气',unit:'m\u00b3',color:'#3b82f6',dot:'#3b82f6'},
+  {k:'g',label:'天然气',unit:'m\u00b2',color:'#f59e0b',dot:'#f59e0b'},
+  {k:'c',label:'CO\u2082',unit:'kg',color:'#ef4444',dot:'#ef4444'}
+];
+let repEnergy='电';
+let repScope='车间',repGranularity='日',repDate='2026-03-27';
+function repCfg(){ return REP_ENERGY.find(x=>x.label===repEnergy)||REP_ENERGY[0]; }
+function repTotal(key){
+  if(key==='c'){
+    const eTotal=REPORT_ROWS.reduce((s,r)=>s+r.e[2],0);
+    return eTotal*0.000037; /* kg CO2 per kWh */
+  }
+  return REPORT_ROWS.reduce((s,r)=>s+r[key][2],0);
+}
+V.report=()=>{
+  const cfg=repCfg(), key=cfg.k;
+  const total=repTotal(key);
+  const fmtN=n=>(n>=10000?(n/1000).toFixed(1)+'k':n.toFixed(n%1===0?0:1));
+  const energyCards=REP_ENERGY.map(x=>{
+    const t=repTotal(x.k);
+    const sel=x.label===repEnergy;
+    return `<div style="flex-shrink:0;width:72px;padding:7px 5px;border-radius:10px;border:2px solid ${sel?x.color:'#e2e8f0'};background:${sel?x.color+'08':'#fff'};text-align:center;cursor:pointer" onclick="repEnergy='${x.label}';render()">
+      <div style="display:inline-flex;align-items:center;gap:3px;margin-bottom:2px">
+        <span style="width:7px;height:7px;border-radius:50%;background:${x.dot};display:inline-block"></span>
+        <span style="font-size:12px;font-weight:600;color:var(--text)">${x.label}</span>
+      </div>
+      <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1.2">${fmtN(t)}</div>
+      <div style="font-size:10px;color:var(--text3)">${x.unit}</div>
+    </div>`;
+  }).join('');
+  const rows=REPORT_ROWS.map(r=>{
+    const d=key==='c'?r.e[2]*0.000037:r[key];
+    return `<div class="card" style="padding:14px 16px">
+      <div class="row" style="margin-bottom:10px"><b style="font-size:14.5px">${r.n}</b><span class="badge b-blue" style="margin-left:auto;font-size:11px;padding:2px 10px;border-radius:20px">车间</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;color:var(--text2)">
+        <span>起始读数</span><span>${key==='c'?fmt(d):fmt(r[key][0])} ${cfg.unit}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;color:var(--text2)">
+        <span>结束读数</span><span>${key==='c'?fmt(d):fmt(r[key][1])} ${cfg.unit}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:${cfg.color+'10'};border-radius:8px;margin-top:4px;font-size:13px">
+        <span style="color:${cfg.color};font-weight:600">消耗量</span><span style="color:${cfg.color};font-weight:800">${key==='c'?fmtN(d):fmt(d)} ${cfg.unit}</span></div>
+    </div>`}).join('');
+  return `
+  <div class="card row" style="padding:10px 14px;margin-bottom:12px;gap:8px">
+    <select onchange="repScope=this.value;render()" style="border:1px solid #e2e8f0;border-radius:8px;padding:6px 24px 6px 10px;font-size:13px;background:#fff;color:var(--text);appearance:none;background-image:url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 12 12%22%3E%3Cpath fill=%22%2394a3b8%22 d=%22M3 4.5l3 3 3-3%22/%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 8px center"><option ${repScope==='车间'?'selected':''}>车间</option><option ${repScope==='厂区'?'selected':''}>厂区</option><option ${repScope==='区域'?'selected':''}>区域</option></select>
+    <select onchange="repGranularity=this.value;render()" style="border:1px solid #e2e8f0;border-radius:8px;padding:6px 24px 6px 10px;font-size:13px;background:#fff;color:var(--text);appearance:none;background-image:url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 12 12%22%3E%3Cpath fill=%22%2394a3b8%22 d=%22M3 4.5l3 3 3-3%22/%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 8px center"><option ${repGranularity==='日'?'selected':''}>日</option><option ${repGranularity==='月'?'selected':''}>月</option><option ${repGranularity==='年'?'selected':''}>年</option></select>
+    <input type="date" value="${repDate}" onchange="repDate=this.value;render()" style="flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--text)">
+    <button class="btn btn-pri btn-sm" onclick="toast('查询完成 ✅')" style="white-space:nowrap">🔍 查询</button>
+    <button class="btn btn-ghost btn-sm" onclick="exportReport()" style="white-space:nowrap;font-size:12.5px;padding:6px 14px">导出</button>
+  </div>
+  <div class="hscroll" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none">${energyCards}</div>
+  <div class="card row" style="padding:14px 16px;margin-bottom:12px;cursor:pointer" onclick="toast('查看${cfg.label}总消耗详情')">
+    <span style="width:8px;height:8px;border-radius:50%;background:${cfg.dot};flex-shrink:0;margin-top:3px"></span>
+    <span style="font-size:14px;color:var(--text);margin-left:8px">${cfg.label}总消耗</span>
+    <span style="margin-left:auto;color:${cfg.color};font-weight:700;font-size:15px;flex-shrink:0">${total>=10000?fmt(total):fmtN(total)} ${cfg.unit} ›</span>
+  </div>
+  ${rows}`;
+};
+function exportReport(){ toast('正在导出用能报表... 📊'); }
+/* ---- 手工录入 ---- */
+V.manual=()=>`  <button class="btn btn-pri" style="width:100%;margin-bottom:12px" onclick="openManualSheet()">＋ 添加录入记录</button>
+  ${MANUAL_ROWS.map((r,i)=>`<div class="card">
+    <div class="row"><span style="font-size:16px">🔥</span><b style="font-size:13.5px">${r[2]}</b>
+      <span class="badge b-orange" style="margin-left:auto">${r[1]}</span></div>
+    <div class="dl">
+      <div class="di"><div class="k">日期</div><div class="v" style="font-size:12.5px">${r[0]}</div></div>
+      <div class="di"><div class="k">今日读数</div><div class="v">${r[3]}</div></div>
+      <div class="di" style="grid-column:1/3"><div class="k">日消耗量</div><div class="v" style="color:var(--orange)">${r[4]}</div></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="more-btn" style="margin-left:auto" onclick="openManualMenu(${i})">⋯</button></div>
+  </div>`).join('')}`;
+function openManualMenu(i){
+  sheet.innerHTML=`<div class="sh" style="justify-content:center;color:var(--text3);font-size:12.5px;font-weight:400;margin-bottom:6px">录入记录操作</div>
+    <div class="li" style="cursor:pointer;justify-content:center;color:var(--primary);font-weight:600" onclick="editManual(${i})">编辑</div>
+    <div class="li" style="cursor:pointer;justify-content:center;color:var(--red);font-weight:600" onclick="confirmDelManual(${i})">删除</div>
+    <div class="li" style="cursor:pointer;justify-content:center;color:var(--text);font-weight:600;margin-top:8px;background:#f8fafc;border-radius:12px" onclick="closeSheet()">取消</div>`;
+  mask.classList.add('show');
+}
+function confirmDelManual(i){
+  const r=MANUAL_ROWS[i];
+  sheet.innerHTML=`<div class="sh" style="flex-direction:column;justify-content:center;gap:3px;margin-bottom:10px">
+      <b style="text-align:center;font-size:15px">确认删除该记录？</b>
+      <span style="text-align:center;font-size:12px;color:var(--text3);font-weight:400">${r[2]} · ${r[0]}</span>
+    </div>
+    <div class="li" style="cursor:pointer;justify-content:center;color:var(--red);font-weight:600" onclick="delManual(${i})">删除</div>
+    <div class="li" style="cursor:pointer;justify-content:center;color:var(--text);font-weight:600;margin-top:8px;background:#f8fafc;border-radius:12px" onclick="closeSheet()">取消</div>`;
+  mask.classList.add('show');
+}
+function delManual(i){
+  MANUAL_ROWS.splice(i,1);
+  closeSheet();
+  render();
+  toast('已删除该记录 🗑');
+}
+function editManual(i){ closeSheet(); openManualSheet(MANUAL_ROWS[i]); }
+/* ---- 设备树 ---- */
+V.device=()=>`  <div class="card tree">
+    <div class="tn open" onclick="toggleTree(this)"><span class="tw">▶</span><span>🏭</span><b>宏奥厂区</b><span class="badge b-blue" style="margin-left:auto">30</span></div>
+    <div class="tc show">
+    ${Object.entries(TREE).map(([ws,areas])=>`
+      <div class="tn" onclick="toggleTree(this)"><span class="tw">▶</span><span>🏗</span><b>${ws}</b></div>
+      <div class="tc">
+        ${Object.entries(areas).map(([area,devs])=> area==='_'
+          ? devs.map(d=>`<div class="tn"><span class="tw"></span><span>📟</span>${d}</div>`).join('')
+          : `<div class="tn" onclick="toggleTree(this)"><span class="tw">▶</span><span>📦</span>${area}</div>
+             <div class="tc">${devs.map(d=>`<div class="tn"><span class="tw"></span><span>📟</span>${d}</div>`).join('')}</div>`
+        ).join('')}
+      </div>`).join('')}
+    </div>
+  </div>`;
+/* ---- 仪表管理 ---- */
+V.meter=()=>`
+  <div class="search">🔍<input placeholder="搜索回路名称 / 仪表编号"></div>
+  ${METERS.map((mt,i)=>`<div class="card">
+    <div class="row"><span style="font-size:16px">🔌</span><b style="font-size:13px">${mt.loop}</b>
+      <span class="badge ${mt.acc?'b-green':'b-gray'}" style="margin-left:6px">${mt.acc?'累积值':'非累积'}</span>
+      <button class="btn btn-pri btn-sm" style="margin-left:auto;white-space:nowrap" onclick="go('meterPoints')">测点列表</button></div>
+    <div class="dl">
+      <div class="di"><div class="k">仪表型号</div><div class="v" style="font-size:12px">${mt.model}</div></div>
+      <div class="di"><div class="k">仪表代号</div><div class="v" style="font-size:12px">${mt.code}</div></div>
+      <div class="di"><div class="k">电流/电压变比</div><div class="v" style="font-size:12px">${mt.ct} / ${mt.pt}</div></div>
+      <div class="di"><div class="k">唯一编号</div><div class="v" style="font-size:11px">${mt.uid}</div></div>
+    </div>
+  </div>`).join('')}`;
+/* 测点数据（每仪表一组） */
+const METER_POINTS_DATA = {};
+[1,2,3,4,5,6,7,8].forEach(i=>{
+  const base = 'A1009'+i;
+  METER_POINTS_DATA[i] = [
+    {id:'V_'+base, name:'电压',   desc:'1#配电柜A相电压',  type:'浮点', unit:'V',    sort:0},
+    {id:'L_'+base, name:'电流',   desc:'1#配电柜A相电流',  type:'浮点', unit:'A',    sort:1},
+    {id:'P_'+base, name:'有功功率',desc:'1#配电柜有功功率',type:'浮点', unit:'kW',   sort:2},
+    {id:'Q_'+base, name:'无功功率',desc:'1#配电柜无功功率',type:'浮点', unit:'kvar', sort:3},
+    {id:'PF_'+base,name:'功率因数',desc:'1#配电柜功率因数',type:'浮点', unit:'cosφ', sort:4},
+    {id:'F_'+base, name:'频率',   desc:'1#配电柜电网频率', type:'浮点', unit:'Hz',   sort:5},
+  ].map(p=>({...p, ct:'2025-04-23', ut:'2025-04-23'}));
+});
+let mpIdx=-1, mpSearch='', mpSel=new Set();
+
+/* ---- 测点列表页（移动端卡片式） ---- */
+V.meterPoints=()=>{
+  const m=METERS[mpIdx];
+  const pts=(METER_POINTS_DATA[mpIdx]||[]).filter(p=>!mpSearch || p.name.includes(mpSearch)||p.id.includes(mpSearch)||p.desc.includes(mpSearch));
+  return `
+  <div class="card" style="padding:12px 14px">
+    <div style="display:flex;gap:8px;align-items:center">
+      <input class="field" placeholder="搜索标签ID / 名称 / 描述" value="${mpSearch}" oninput="mpSearch=this.value;render()" style="flex:1;font-size:13px;padding:8px 12px">
+      <button class="btn btn-pri" onclick="render()" style="flex-shrink:0;font-size:12.5px;padding:8px 14px">查询</button>
+      <button class="btn btn-ghost" onclick="mpSearch='';render()" style="flex-shrink:0;font-size:12.5px;padding:8px 14px">重置</button>
+    </div>
+  </div>
+  ${pts.length===0?'<div class="card" style="text-align:center;padding:40px 0;color:var(--text3);font-size:13px">暂无测点数据</div>':
+  pts.map((p,j)=>`
+  <div class="card" style="padding:12px 14px;${mpSel.has(j)?'border-left:3px solid var(--primary)':''}" onclick="toggleMpSel(${j})">
+    <div class="row" style="align-items:flex-start;gap:10px">
+      <input type="checkbox" ${mpSel.has(j)?'checked':''} onclick="event.stopPropagation();toggleMpSel(${j})" style="margin-top:2px;width:17px;height:17px;flex-shrink:0;accent-color:var(--primary)">
+      <div style="flex:1;min-width:0">
+        <div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start">
+          <div style="min-width:0">
+            <b style="font-size:14px;color:var(--text)">${p.name}</b>
+            <div style="font-size:11.5px;color:var(--primary-d);margin-top:2px;font-weight:600">${p.id}</div>
+          </div>
+          <div style="flex-shrink:0;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+            <span class="badge b-blue" style="font-size:10.5px">${p.type}</span>
+            <span class="badge" style="font-size:10.5px;background:#f0fdf4;color:#16a34a">${p.unit}</span>
+          </div>
+        </div>
+        <div class="dl" style="margin-top:10px">
+          <div class="di" style="grid-column:1/3"><div class="k">标签描述</div><div class="v" style="white-space:normal;word-break:break-all;line-height:1.5">${p.desc}</div></div>
+          <div class="di"><div class="k">排序</div><div class="v">${p.sort}</div></div>
+          <div class="di"><div class="k">创建时间</div><div class="v" style="font-size:11.5px">${p.ct||'—'}</div></div>
+          <div class="di" style="grid-column:1/3"><div class="k">更新时间</div><div class="v" style="font-size:11.5px">${p.ut||'—'}</div></div>
+        </div>
+      </div>
+    </div>
+  </div>`).join('')}
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 4px;font-size:12.5px;color:var(--text2)">
+    <span>已选择 <b style="color:var(--primary)">${mpSel.size}</b> 项，共 <b>${pts.length}</b> 条</span>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" disabled style="font-size:11.5px;padding:5px 12px;opacity:.45">上一页</button>
+      <button class="btn btn-ghost" disabled style="font-size:11.5px;padding:5px 12px;opacity:.45">下一页</button>
+    </div>
+  </div>`;
+};
+function toggleMpSel(j){
+  if(mpSel.has(j)) mpSel.delete(j); else mpSel.add(j);
+  render();
+}
+function editPoint(j){ toast('编辑测点：'+(METER_POINTS_DATA[mpIdx][j]?.id||'')); }
+function delPoint(j){
+  const p=METER_POINTS_DATA[mpIdx][j];
+  if(!confirm('确认删除测点「'+p.id+' '+p.name+'」？')) return;
+  METER_POINTS_DATA[mpIdx].splice(j,1);
+  mpSel.clear();
+  render();
+  toast('已删除测点 🗑');
+}
+function batchDelPoints(){
+  if(!confirm('确认批量删除选中的 '+mpSel.size+' 个测点？')) return;
+  const arr=METER_POINTS_DATA[mpIdx];
+  [...mpSel].sort((a,b)=>b-a).forEach(idx=>arr.splice(idx,1));
+  mpSel.clear();
+  render();
+  toast('已批量删除 🗑');
+}
+function exportPoints(){ toast('导出测点数据 · CSV'); }
+/* ---- 更多 ---- */
+const MORE_GROUPS=[
+  ['数据查询',[['history','📈','历史数据','#eff6ff','#2563eb'],['report','📊','用能报表','#ecfdf5','#10b981'],['manual','📝','手工录入','#fffbeb','#f59e0b']]],
+  ['设备管理',[['device','🗂','设备拓扑','#f5f3ff','#8b5cf6'],['meter','🔌','仪表列表','#ecfeff','#06b6d4']]],
+  ['系统',[['about','ℹ️','关于系统','#f8fafc','#94a3b8']]]
+];
+V.more=()=>`
+  <div class="card row" style="background:linear-gradient(135deg,#1e293b,#334155);color:#fff;padding:18px 16px">
+    <div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:26px">👷</div>
+    <div style="flex:1"><b style="font-size:16px">系统管理员</b><div style="font-size:11.5px;opacity:.75;margin-top:3px">宏奥厂区 · 能源管理部</div></div>
+    <span class="badge" style="background:rgba(255,255,255,.15);color:#fff">超级管理员</span>
+  </div>
+  ${MORE_GROUPS.map(([g,items])=>`
+  <div class="sec-title">${g}</div>
+  <div class="card"><div class="menu-grid">
+    ${items.map(it=>`<button class="mi" onclick="${['history','report','manual','device','meter','users','roles'].includes(it[0])?`go('${it[0]}')`:`toast('原型演示：${it[2]}')`}">
+      <div class="mico" style="background:${it[3]};color:${it[4]}">${it[1]}</div><span>${it[2]}</span></button>`).join('')}
+  </div></div>`).join('')}
+  <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:18px">宏奥能源管理系统 · 移动端原型 v1.0</div>`;
+
+/* ================= 路由 & 交互 ================= */
+const PAGES={
+  home:{t:'首页概览',s:'实时监控厂区能源消耗情况',tab:'home'},
+  realtime:{t:'实时监测',s:'全厂 30 个计量点位实时状态',tab:'realtime'},
+  history:{t:'历史数据',s:'SCDL-001-分电表',tab:null,back:true},
+  analysis:{t:'能耗分析',s:'趋势 · 同环比分析 · 班组 · 单耗',tab:'analysis'},
+  alarm:{t:'报警中心',s:'实时 / 历史 / 规则配置',tab:'alarm'},
+  report:{t:'用能报表',s:'按能源节点统计用能数据',tab:null,back:true},
+  manual:{t:'手工录入',s:'人工抄表数据补录',tab:null,back:true},
+  device:{t:'设备拓扑',s:'厂区 / 车间 / 区域 / 仪表 节点树',tab:null,back:true},
+  meter:{t:'仪表列表',s:'回路与仪表参数配置',tab:null,back:true},
+  meterPoints:{t:'测点列表',s:'',tab:null,back:true},
+  more:{t:'更多',s:'',tab:'more'}
+};
+const TABS=[['home','首页'],['realtime','实时'],['analysis','分析'],['alarm','报警'],['more','更多']];
+const TAB_ICONS={
+  home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 9.5L12 2l9 7.5V20a2 2 0 01-2 2H5a2 2 0 01-2-2V9.5z"/><path d="M9 21V11h6v10"/></svg>',
+  realtime:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="14" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><circle cx="8" cy="13" r="1"/><circle cx="13" cy="13" r="1"/></svg>',
+  analysis:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="10" width="4" height="10" rx="1"/><rect x="10" y="5" width="4" height="15" rx="1"/><rect x="17" y="8" width="4" height="12" rx="1"/></svg>',
+  alarm:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>',
+  more:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>'
+};
+let cur='home', backTo='more';
+function go(p){
+  if(PAGES[p].back) backTo=cur;
+  cur=p; render(); document.getElementById('view').scrollTop=0;
+}
+function render(){
+  const pg=PAGES[cur];
+  document.getElementById('bar-title').textContent=pg.t;
+  document.getElementById('bar-sub').textContent=pg.s||'';
+  document.getElementById('appbar').classList.toggle('has-back',!!pg.back);
+  const view=document.getElementById('view');
+  view.innerHTML=`<div class="fade">${V[cur]()}</div>`;
+  const tb=document.getElementById('tabbar');
+  tb.innerHTML=TABS.map(t=>`<button class="tab ${pg.tab===t[0]?'on':''}" onclick="go('${t[0]}')"><span class="ico">${TAB_ICONS[t[0]]}</span>${t[1]}</button>`).join('');
+}
+function renderKeep(inp){ /* 输入时保持焦点 */
+  const pos=inp.selectionStart, val=inp.value;
+  render();
+  const ni=document.querySelector('.search input');
+  if(ni){ni.value=val;ni.focus();ni.setSelectionRange(pos,pos)}
+}
+function switchGran(g){
+  homeGranularity=g;
+  if(g==='日') homeDate='2026-07-29';
+  else if(g==='月') homeDate='2026-07';
+  else homeDate='2026';
+  render();
+}
+function shiftDate(dir){
+  if(homeGranularity==='日'){
+    const d=new Date(homeDate.replace(/-/g,'/')); d.setDate(d.getDate()+dir);
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+    homeDate=`${y}-${m}-${dd}`;
+  } else if(homeGranularity==='月'){
+    const [y,m]=homeDate.split('-').map(Number); let nm=m+dir, ny=y;
+    if(nm>12){nm=1;ny++} if(nm<1){nm=12;ny--}
+    homeDate=`${ny}-${String(nm).padStart(2,'0')}`;
+  } else {
+    homeDate=String(Number(homeDate)+dir);
+  }
+  render();
+}
+function yoymomSwitchGran(g){
+  yoymomGranularity=g;
+  if(g==='日') yoymomDate='2026-07-29';
+  else if(g==='月') yoymomDate='2026-07';
+  else yoymomDate='2026';
+  render();
+}
+function yoymomShiftDate(dir){
+  if(yoymomGranularity==='日'){
+    const d=new Date(yoymomDate.replace(/-/g,'/')); d.setDate(d.getDate()+dir);
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+    yoymomDate=`${y}-${m}-${dd}`;
+  } else if(yoymomGranularity==='月'){
+    const [y,m]=yoymomDate.split('-').map(Number); let nm=m+dir, ny=y;
+    if(nm>12){nm=1;ny++} if(nm<1){nm=12;ny--}
+    yoymomDate=`${ny}-${String(nm).padStart(2,'0')}`;
+  } else {
+    yoymomDate=String(Number(yoymomDate)+dir);
+  }
+  render();
+}
+document.getElementById('btn-back').onclick=()=>{cur=backTo;render()};
+document.getElementById('btn-bell').onclick=()=>{alarmTab='rt';go('alarm')};
+function toggleTree(el){
+  el.classList.toggle('open');
+  const next=el.nextElementSibling;
+  if(next&&next.classList.contains('tc')) next.classList.toggle('show');
+  event.stopPropagation();
+}
+/* 弹层 */
+const mask=document.getElementById('sheet-mask'), sheet=document.getElementById('sheet');
+mask.onclick=e=>{if(e.target===mask)mask.classList.remove('show')};
+function closeSheet(){mask.classList.remove('show')}
+/* 报警筛选面板 */
+const fOv=document.getElementById('filter-ov'), fPanel=document.getElementById('filter-panel');
+fOv.onclick=e=>{if(e.target===fOv)fOv.classList.remove('show')};
+function closeFilter(){fOv.classList.remove('show')}
+let _pickerOpts=null, _pickerCbName=null, _pickerArg=undefined;
+function openPicker(title, options, current, cbName, arg){
+  _pickerOpts=options; _pickerCbName=cbName; _pickerArg=(arg===undefined?undefined:arg);
+  sheet.innerHTML=`<div class="sh"><b>${title}</b><button class="x" onclick="closeSheet()">✕</button></div>`+
+    options.map((o,i)=>`<div class="li" style="cursor:pointer" onclick="pickOption(${i})">
+      <div class="lmain"><div class="lt">${o}</div></div>${current===o?'<span style="color:var(--primary);font-weight:700">✓</span>':'<span style="color:#cbd5e1;font-size:16px">›</span>'}</div>`).join('');
+  mask.classList.add('show');
+}
+function pickOption(i){
+  const cbName=_pickerCbName, o=_pickerOpts[i], arg=_pickerArg;
+  _pickerOpts=null; _pickerCbName=null; _pickerArg=undefined;
+  if(cbName && typeof window[cbName]==='function') window[cbName](arg, o);
+  closeSheet(); render();
+}
+function openAlarmFilter(){
+  const types=[...new Set(ALARMS_RT.map(a=>a.type))];
+  const levels=[...new Set(ALARMS_RT.map(a=>a.lv))];
+  const energies=[...new Set(ALARMS_RT.map(a=>a.et))];
+  fPanel.innerHTML=`<div class="sh"><b>报警筛选</b><button class="x" onclick="closeFilter()">✕</button></div>
+    <div class="field"><label>报警名称</label><input type="text" placeholder="请输入报警名称" value="${afName}" oninput="afName=this.value;render()"></div>
+    ${afPickRow('报警类型',['全部',...types],afType,'afType=this.value')}
+    ${afPickRow('报警级别',['全部',...levels],afLevel,'afLevel=this.value')}
+    ${afPickRow('能源类型',['全部',...energies],afEnergy,'afEnergy=this.value')}
+    ${afPickRow('推送状态',['全部','已推送','推送失败'],afPush,'afPush=this.value')}
+    <div class="field"><label>报警时间</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="date" value="${afFrom}" onchange="afFrom=this.value;render()" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:14px;background:#fbfcfe;color:var(--text);outline:none">
+        <span style="color:var(--text3)">~</span>
+        <input type="date" value="${afTo}" onchange="afTo=this.value;render()" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:14px;background:#fbfcfe;color:var(--text);outline:none">
+      </div>
+    </div>
+    <div class="fp-hint">条件即时生效，可多项组合；点搜索框下方标签上的 ✕ 可单独清除</div>
+    <div class="fp-actions">
+      <button class="btn btn-ghost" style="flex:1" onclick="afName='';afType='';afLevel='';afEnergy='';afPush='全部';afFrom='';afTo='';openAlarmFilter()">重置</button>
+      <button class="btn btn-pri" style="flex:1" onclick="closeFilter();render()">完成</button>
+    </div>`;
+  fOv.classList.add('show');
+}
+function afPickRow(label, opts, current, assign){
+  const sel=opts.map(o=>`<option ${o===current?'selected':''}>${o}</option>`).join('');
+  return `<div class="field"><label>${label}</label><select onchange="${assign};render()">${sel}</select></div>`;
+}
+function clearAf(k){
+  if(k==='name') afName='';
+  else if(k==='type') afType='';
+  else if(k==='level') afLevel='';
+  else if(k==='energy') afEnergy='';
+  else if(k==='push') afPush='全部';
+  else if(k==='time'){ afFrom=''; afTo=''; }
+  render();
+}
+function toggleNode(n){
+  if(!Array.isArray(anaNode)) anaNode=[anaNode];
+  const i=anaNode.indexOf(n);
+  if(i>=0) anaNode.splice(i,1); else anaNode.push(n);
+  openNodeSheet(1);
+}
+function nodeSelectAll(){
+  anaNode=['宏奥厂区','数控车间','冲压车间','集成车间','涂装车间','V80车间'];
+  openNodeSheet(1);
+}
+function nodeClear(){ anaNode=[]; openNodeSheet(1); }
+function openNodeSheet(multi){
+  const all=['宏奥厂区','数控车间','冲压车间','集成车间','涂装车间','V80车间'];
+  if(!Array.isArray(anaNode)) anaNode=[anaNode];
+  const chk=on=>`<span style="width:20px;height:20px;border-radius:6px;${on?'background:var(--primary);color:#fff':'border:1.5px solid #cbd5e1;color:#cbd5e1'}display:inline-flex;align-items:center;justify-content:center;font-size:12px">✓</span>`;
+  let head='', foot='';
+  if(multi){
+    head=`<div class="row" style="gap:10px;padding:0 2px 8px">
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="nodeSelectAll()">全选</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="nodeClear()">清空</button>
+    </div>`;
+    foot=`<div class="row" style="gap:10px;margin-top:8px">
+      <button class="btn btn-pri" style="flex:1" onclick="closeSheet();render()">确定（已选 ${anaNode.length} 个）</button>
+    </div>`;
+  }
+  sheet.innerHTML=`<div class="sh"><b>选择能源节点${multi?'（可多选）':''}</b><button class="x" onclick="closeSheet()">✕</button></div>
+    ${head}
+    ${all.map(n=>`
+    <div class="li" style="cursor:pointer" onclick="${multi?`toggleNode('${n}')`:`anaNode=['${n}'];closeSheet();render()`}">
+      <div class="lico" style="background:#eff6ff;color:#2563eb">${n==='宏奥厂区'?'🏭':'🏗'}</div>
+      <div class="lmain"><div class="lt">${n}</div><div class="ls">${n==='宏奥厂区'?'根节点 · 30 个计量点':'车间节点'}</div></div>
+      ${chk(anaNode.includes(n))}
+    </div>`).join('')}
+    ${foot}`;
+  mask.classList.add('show');
+}
+function openManualSheet(row){
+  const ed=!!row;
+  const date=ed?row[0]:'2026-07-29';
+  const energy=ed?row[1]:'天然气';
+  const area=ed?row[2]:'涂装车间';
+  const reading=ed?row[3]:'';
+  sheet.innerHTML=`<div class="sh"><b>${ed?'编辑录入记录':'添加录入记录'}</b><button class="x" onclick="closeSheet()">✕</button></div>
+    <div class="field"><label>日期</label><input type="date" value="${date}"></div>
+    <div class="field"><label>能源类型</label><select><option ${energy==='天然气'?'selected':''}>天然气</option></select></div>
+    <div class="field"><label>区域位置</label><select><option ${area==='涂装车间'?'selected':''}>涂装车间</option><option ${area==='面漆线区'?'selected':''}>面漆线区</option><option ${area==='电泳区'?'selected':''}>电泳区</option></select></div>
+    <div class="field"><label>今日读数</label><input type="number" value="${reading}" placeholder="请输入表计读数"></div>
+    <div class="row" style="gap:10px;margin-top:6px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeSheet()">取消</button>
+      <button class="btn btn-pri" style="flex:1" onclick="closeSheet();toast('${ed?'记录已更新 ✅':'录入成功 ✅'}')">保存</button></div>`;
+  mask.classList.add('show');
+}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+/* 状态栏时间 */
+function tick(){const d=new Date();document.getElementById('sb-time').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+tick();setInterval(tick,20000);
+render();
+</script>
+</body>
+</html>
+
+
