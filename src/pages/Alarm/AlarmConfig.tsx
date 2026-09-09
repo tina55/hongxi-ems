@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Search, Download, Plus, X, Minus, Users } from 'lucide-react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { Search, Download, Plus, X, Minus, Users, ChevronDown, ChevronUp } from 'lucide-react';
 import { treeData } from '@/data/treeData';
 
 interface AlarmRule {
@@ -60,6 +60,106 @@ const personOptions = [
   { id: '6', name: '周八' },
 ];
 
+// 表计数据（用于阈值告警的测点名称二级级联选择）
+interface MeterItem {
+  id: string;
+  name: string;
+  meterType: string;
+}
+
+interface TagItem {
+  id: string;
+  meterId: string;
+  tagName: string;
+  tagId: string;
+  unit: string;
+}
+
+const meterOptions: MeterItem[] = [
+  { id: 'meter-1', name: 'SCDL-001电表', meterType: 'electric' },
+  { id: 'meter-2', name: 'SCDL-001-分电表', meterType: 'electric' },
+  { id: 'laser-meter-1', name: '激光切割机电表', meterType: 'electric' },
+  { id: 'rivet-meter-1', name: '压铆机电表', meterType: 'electric' },
+  { id: 'big-press-meter', name: '大冲区总电表', meterType: 'electric' },
+  { id: 'small-press-meter', name: '小冲区总电表', meterType: 'electric' },
+  { id: 'blanking-meter', name: '下料区电表', meterType: 'electric' },
+  { id: 'meter-3', name: 'UB线体产线电表', meterType: 'electric' },
+  { id: 'meter-4', name: 'MB线体产线电表', meterType: 'electric' },
+  { id: 'meter-5', name: '打磨房电表', meterType: 'electric' },
+  { id: 'primer-refrigerator', name: '制冷机控制柜（TZZLJ12）', meterType: 'electric' },
+  { id: 'primer-purewater', name: '纯水控制柜（TZCS07）', meterType: 'electric' },
+  { id: 'topcoat-ac1', name: '二楼喷漆室空调', meterType: 'electric' },
+  { id: 'topcoat-ac2', name: '二楼调漆间空调', meterType: 'electric' },
+  { id: 'topcoat-rto', name: 'RTO动力控制柜', meterType: 'electric' },
+  { id: 'v80-control-meter', name: '三岛区域电表', meterType: 'electric' },
+  { id: 'v80-welding-meter', name: '货箱区电表', meterType: 'electric' },
+  { id: 'meter-water-2', name: '涂装车间水表', meterType: 'water' },
+  { id: 'meter-water-3', name: '集成车间水表', meterType: 'water' },
+  { id: 'meter-water-4', name: '冲压车间水表', meterType: 'water' },
+  { id: 'meter-gas-2', name: '涂装车间天然气表', meterType: 'gas' },
+  { id: 'meter-compressed-air-1', name: '涂装车间压缩空气表', meterType: 'compressedAir' },
+  { id: 'meter-compressed-air-2', name: '数控车间压缩空气表', meterType: 'compressedAir' },
+  { id: 'meter-compressed-air-3', name: '冲压车间压缩空气表', meterType: 'compressedAir' },
+  { id: 'meter-compressed-air-4', name: 'V80车间压缩空气表', meterType: 'compressedAir' },
+  { id: 'meter-compressed-air-5', name: '集成车间压缩空气表', meterType: 'compressedAir' },
+  { id: 'meter-heat-1', name: '涂装车间热量表', meterType: 'heat' },
+  { id: 'meter-co2-1', name: '数控车间二氧化碳气表', meterType: 'co2' },
+  { id: 'meter-argon-1', name: 'V80车间氩气表', meterType: 'argon' },
+  { id: 'meter-argon-2', name: '集成车间氩气表', meterType: 'argon' },
+];
+
+const tagOptions: TagItem[] = [
+  // 电表类测点
+  { id: 't-v', meterId: 'electric-group', tagName: '电压', tagId: 'V', unit: 'V' },
+  { id: 't-i', meterId: 'electric-group', tagName: '电流', tagId: 'I', unit: 'A' },
+  { id: 't-p', meterId: 'electric-group', tagName: '有功功率', tagId: 'P', unit: 'kW' },
+  { id: 't-q', meterId: 'electric-group', tagName: '无功功率', tagId: 'Q', unit: 'kvar' },
+  { id: 't-pf', meterId: 'electric-group', tagName: '功率因数', tagId: 'PF', unit: 'cosφ' },
+  { id: 't-f', meterId: 'electric-group', tagName: '频率', tagId: 'F', unit: 'Hz' },
+  { id: 't-ep', meterId: 'electric-group', tagName: '正向有功电能', tagId: 'EP', unit: 'kWh' },
+  // 水表类测点
+  { id: 't-wf', meterId: 'water-group', tagName: '瞬时流量', tagId: 'WF', unit: 'm³/h' },
+  { id: 't-wt', meterId: 'water-group', tagName: '累计水量', tagId: 'WT', unit: 'm³' },
+  { id: 't-wp', meterId: 'water-group', tagName: '压力', tagId: 'WP', unit: 'MPa' },
+  // 天然气类测点
+  { id: 't-gf', meterId: 'gas-group', tagName: '瞬时流量', tagId: 'GF', unit: 'Nm³/h' },
+  { id: 't-gt', meterId: 'gas-group', tagName: '累计流量', tagId: 'GT', unit: 'Nm³' },
+  { id: 't-gp', meterId: 'gas-group', tagName: '压力', tagId: 'GP', unit: 'kPa' },
+  { id: 't-gt2', meterId: 'gas-group', tagName: '温度', tagId: 'GTemp', unit: '°C' },
+  // 压缩空气类测点
+  { id: 't-ca-f', meterId: 'ca-group', tagName: '瞬时流量', tagId: 'CAF', unit: 'Nm³/h' },
+  { id: 't-ca-t', meterId: 'ca-group', tagName: '累计流量', tagId: 'CAT', unit: 'Nm³' },
+  { id: 't-ca-p', meterId: 'ca-group', tagName: '压力', tagId: 'CAP', unit: 'MPa' },
+  // 热量类测点
+  { id: 't-ht', meterId: 'heat-group', tagName: '累计热量', tagId: 'HT', unit: 'GJ' },
+  { id: 't-hf', meterId: 'heat-group', tagName: '瞬时热流', tagId: 'HF', unit: 'kW' },
+  { id: 't-hs', meterId: 'heat-group', tagName: '供回水温差', tagId: 'HΔT', unit: '°C' },
+  // 二氧化碳类测点
+  { id: 't-co2-f', meterId: 'co2-group', tagName: '瞬时流量', tagId: 'CO2F', unit: 'Nm³/h' },
+  { id: 't-co2-t', meterId: 'co2-group', tagName: '累计流量', tagId: 'CO2T', unit: 'Nm³' },
+  // 氩气类测点
+  { id: 't-ar-f', meterId: 'argon-group', tagName: '瞬时流量', tagId: 'ARF', unit: 'Nm³/h' },
+  { id: 't-ar-t', meterId: 'argon-group', tagName: '累计流量', tagId: 'ART', unit: 'Nm³' },
+  { id: 't-ar-p', meterId: 'argon-group', tagName: '压力', tagId: 'ARP', unit: 'MPa' },
+];
+
+const meterTypeToTagGroup: Record<string, string> = {
+  electric: 'electric-group',
+  water: 'water-group',
+  gas: 'gas-group',
+  compressedAir: 'ca-group',
+  heat: 'heat-group',
+  co2: 'co2-group',
+  argon: 'argon-group',
+};
+
+const getTagsByMeter = (meterId: string): TagItem[] => {
+  const meter = meterOptions.find(m => m.id === meterId);
+  if (!meter) return [];
+  const groupKey = meterTypeToTagGroup[meter.meterType] || 'electric-group';
+  return tagOptions.filter(t => t.meterId === groupKey);
+};
+
 const getChildrenById = (nodeId: string | null, data: typeof treeData = treeData): { id: string; name: string }[] => {
   if (!nodeId) {
     return data.map(node => ({ id: node.id, name: node.name }));
@@ -92,6 +192,8 @@ export default function AlarmConfig() {
     areaLevel1: '',
     areaLevel2: '',
     areaLevel3: '',
+    // 阈值告警时使用：每个表计下单选一个测点（meterId -> tagId）
+    selectedTags: {} as Record<string, string>,
     conditions: [{ operator: '>=', threshold: '', unit: 'kWh' }],
     duration: '连续 3 个周期',
     trendType: '上升趋势',
@@ -100,6 +202,25 @@ export default function AlarmConfig() {
     severityLevel: '紧急',
     status: '启用',
   });
+
+  // 测点多选下拉框展开状态
+  const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
+  // 右侧当前显示测点的表计ID
+  const [activeMeter, setActiveMeter] = useState<string>('');
+  // 下拉框根节点 ref（用于点击外部关闭）
+  const tagDropdownRef = useRef<HTMLDivElement>(null);
+
+  // 点击外部关闭下拉框
+  useEffect(() => {
+    if (!tagDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (tagDropdownRef.current && !tagDropdownRef.current.contains(e.target as Node)) {
+        setTagDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [tagDropdownOpen]);
 
   const [pushFormData, setPushFormData] = useState({
     pushType: '角色',
@@ -120,6 +241,7 @@ export default function AlarmConfig() {
       areaLevel1: '',
       areaLevel2: '',
       areaLevel3: '',
+      selectedTags: {},
       conditions: [{ operator: '>=', threshold: '', unit: 'kWh' }],
       duration: '连续 3 个周期',
       trendType: '上升趋势',
@@ -128,6 +250,8 @@ export default function AlarmConfig() {
       severityLevel: '紧急',
       status: '启用',
     });
+    setTagDropdownOpen(false);
+    setActiveMeter('');
     setIsModalOpen(true);
   };
 
@@ -194,6 +318,37 @@ export default function AlarmConfig() {
     }
     setFormData(newData);
   };
+
+  // 阈值告警：勾选/取消表计（左列 checkbox）
+  const handleToggleMeter = (meterId: string) => {
+    const newTags = { ...formData.selectedTags };
+    if (newTags[meterId]) {
+      delete newTags[meterId];
+    } else {
+      // 默认选中该表计的第一个测点
+      const tags = getTagsByMeter(meterId);
+      if (tags.length > 0) newTags[meterId] = tags[0].id;
+    }
+    setFormData({ ...formData, selectedTags: newTags });
+  };
+
+  // 阈值告警：为某表计选中单个测点（右列 radio）
+  const handleSelectTag = (meterId: string, tagId: string) => {
+    // 表计未勾选时，自动勾选
+    const newTags = { ...formData.selectedTags };
+    newTags[meterId] = tagId;
+    setFormData({ ...formData, selectedTags: newTags });
+  };
+
+  // 阈值告警：删除某个已选测点（chips 上的 X）
+  const handleRemoveTag = (meterId: string) => {
+    const newTags = { ...formData.selectedTags };
+    delete newTags[meterId];
+    setFormData({ ...formData, selectedTags: newTags });
+  };
+
+  // 统计已选测点总数
+  const totalSelectedTags = Object.keys(formData.selectedTags).length;
 
   const handleConditionChange = (index: number, field: keyof ConditionItem, value: string) => {
     const newConditions = [...formData.conditions];
@@ -373,7 +528,20 @@ export default function AlarmConfig() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">告警类型 <span className="text-red-500">*</span></label>
-                <select value={formData.alarmType} onChange={(e) => setFormData({ ...formData, alarmType: e.target.value })} className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#10469c] focus:ring-1 focus:ring-[#10469c]/30 bg-white">
+                <select
+                  value={formData.alarmType}
+                  onChange={(e) => {
+                    const newType = e.target.value;
+                    setFormData({
+                      ...formData,
+                      alarmType: newType,
+                      selectedTags: {},
+                    });
+                    setTagDropdownOpen(false);
+                    setActiveMeter('');
+                  }}
+                  className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#10469c] focus:ring-1 focus:ring-[#10469c]/30 bg-white"
+                >
                   <option value="阈值告警">阈值告警</option>
                   <option value="趋势告警">趋势告警</option>
                   <option value="用能告警（日）">用能告警（日）</option>
@@ -381,18 +549,20 @@ export default function AlarmConfig() {
                 </select>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">能源类型 <span className="text-red-500">*</span></label>
-                <select value={formData.energyType} onChange={(e) => setFormData({ ...formData, energyType: e.target.value })} className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#10469c] focus:ring-1 focus:ring-[#10469c]/30 bg-white">
-                  <option value="电能">电能</option>
-                  <option value="水能">水能</option>
-                  <option value="天然气">天然气</option>
-                  <option value="压缩空气">压缩空气</option>
-                  <option value="氩气">氩气</option>
-                  <option value="二氧化碳">二氧化碳</option>
-                  <option value="热能">热能</option>
-                </select>
-              </div>
+              {formData.alarmType !== '阈值告警' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">能源类型 <span className="text-red-500">*</span></label>
+                  <select value={formData.energyType} onChange={(e) => setFormData({ ...formData, energyType: e.target.value })} className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#10469c] focus:ring-1 focus:ring-[#10469c]/30 bg-white">
+                    <option value="电能">电能</option>
+                    <option value="水能">水能</option>
+                    <option value="天然气">天然气</option>
+                    <option value="压缩空气">压缩空气</option>
+                    <option value="氩气">氩气</option>
+                    <option value="二氧化碳">二氧化碳</option>
+                    <option value="热能">热能</option>
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">区域位置 <span className="text-red-500">*</span></label>
@@ -421,6 +591,167 @@ export default function AlarmConfig() {
                   )}
                 </div>
               </div>
+
+              {formData.alarmType === '阈值告警' && (
+                <div className="relative" ref={tagDropdownRef}>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">测点名称 <span className="text-red-500">*</span></label>
+                  {/* 统一下拉框 trigger */}
+                  <div
+                    className="px-4 py-2.5 text-sm border border-gray-200 rounded-lg bg-white cursor-pointer flex items-center justify-between hover:border-[#10469c] transition-colors"
+                    onClick={() => {
+                      setTagDropdownOpen(!tagDropdownOpen);
+                      if (!tagDropdownOpen && !activeMeter && meterOptions.length > 0) {
+                        setActiveMeter(meterOptions[0].id);
+                      }
+                    }}
+                  >
+                    <span className={`${totalSelectedTags === 0 ? 'text-gray-400' : 'text-gray-700'} truncate pr-2`}>
+                      {totalSelectedTags === 0
+                        ? '请选择测点'
+                        : `已选 ${totalSelectedTags} 个测点`
+                      }
+                    </span>
+                    {tagDropdownOpen
+                      ? <ChevronUp className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                      : <ChevronDown className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    }
+                  </div>
+                  {tagDropdownOpen && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden flex" style={{ height: 320 }}>
+                      {/* 左列：表计列表（checkbox 多选） */}
+                      <div className="w-1/2 border-r border-gray-200 overflow-y-auto bg-gray-50/30">
+                        <div className="p-1">
+                          {meterOptions.map(meter => {
+                            const isChecked = !!formData.selectedTags[meter.id];
+                            const isActive = activeMeter === meter.id;
+                            return (
+                              <div
+                                key={meter.id}
+                                onClick={() => setActiveMeter(meter.id)}
+                                className={`px-3 py-2 rounded-md cursor-pointer transition-colors flex items-center justify-between ${
+                                  isActive
+                                    ? 'bg-[#10469c]/10 border border-[#10469c]/30'
+                                    : 'hover:bg-gray-100 border border-transparent'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={(e) => { e.stopPropagation(); handleToggleMeter(meter.id); }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="w-4 h-4 text-[#10469c] border-gray-300 rounded focus:ring-[#10469c] flex-shrink-0"
+                                  />
+                                  <span className={`text-sm font-medium truncate ${isActive ? 'text-[#10469c]' : 'text-gray-700'}`}>
+                                    {meter.name}
+                                  </span>
+                                  <span className={`text-xs whitespace-nowrap ${isActive ? 'text-[#10469c]/60' : 'text-gray-400'}`}>
+                                    {(() => {
+                                      switch (meter.meterType) {
+                                        case 'electric': return '电表';
+                                        case 'water': return '水表';
+                                        case 'gas': return '气表';
+                                        case 'compressedAir': return '压缩空气';
+                                        case 'co2': return 'CO₂';
+                                        case 'argon': return '氩气';
+                                        case 'heat': return '热量';
+                                        default: return '表计';
+                                      }
+                                    })()}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      {/* 右列：当前表计的测点列表（radio 单选） */}
+                      <div className="w-1/2 overflow-y-auto bg-white flex flex-col">
+                        {activeMeter ? (() => {
+                          const meter = meterOptions.find(m => m.id === activeMeter);
+                          const tags = getTagsByMeter(activeMeter);
+                          const selectedTagId = formData.selectedTags[activeMeter] || null;
+                          return (
+                            <>
+                              <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 bg-gray-50 flex-shrink-0">
+                                <span className="text-sm font-medium text-gray-700 truncate">{meter?.name}</span>
+                                {selectedTagId && (
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); handleRemoveTag(activeMeter); }}
+                                    className="text-xs text-gray-400 hover:text-red-500 transition-colors whitespace-nowrap"
+                                  >
+                                    取消
+                                  </button>
+                                )}
+                              </div>
+                              <div className="p-2 flex-1 overflow-y-auto">
+                                {tags.map(tag => {
+                                  const isChecked = selectedTagId === tag.id;
+                                  return (
+                                    <div
+                                      key={tag.id}
+                                      onClick={() => handleSelectTag(activeMeter, tag.id)}
+                                      className={`px-3 py-2 rounded-md cursor-pointer flex items-center justify-between transition-colors ${
+                                        isChecked
+                                          ? 'bg-blue-50 border border-blue-200'
+                                          : 'hover:bg-gray-50 border border-transparent'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <input
+                                          type="radio"
+                                          name={`alarm-tag-${activeMeter}`}
+                                          checked={isChecked}
+                                          readOnly
+                                          className={`w-4 h-4 flex-shrink-0 ${isChecked ? 'accent-[#10469c]' : ''} border-gray-300`}
+                                        />
+                                        <span className={`text-sm truncate ${isChecked ? 'text-[#10469c] font-medium' : 'text-gray-700'}`}>
+                                          {tag.tagName}
+                                        </span>
+                                      </div>
+                                      <span className={`text-xs flex-shrink-0 ml-2 ${isChecked ? 'text-[#10469c]/60' : 'text-gray-400'}`}>
+                                        {tag.unit}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </>
+                          );
+                        })() : (
+                          <div className="flex-1 flex items-center justify-center text-sm text-gray-400">
+                            请选择左侧表计
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {/* 下拉框下方：已选测点 chips（每表计一个） */}
+                  {totalSelectedTags > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {Object.entries(formData.selectedTags).map(([meterId, tagId]) => {
+                        const m = meterOptions.find(x => x.id === meterId);
+                        const t = getTagsByMeter(meterId).find(x => x.id === tagId);
+                        if (!m || !t) return null;
+                        return (
+                          <span
+                            key={meterId}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-blue-50 text-[#10469c] border border-blue-200 rounded"
+                          >
+                            <span className="truncate max-w-48">{m.name}-{t.tagName}</span>
+                            <button
+                              onClick={() => handleRemoveTag(meterId)}
+                              className="text-[#10469c] hover:text-red-500 transition-colors flex-shrink-0"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {formData.alarmType !== '趋势告警' && (
                 <>

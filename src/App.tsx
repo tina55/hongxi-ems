@@ -27,6 +27,7 @@ import Mobile from "@/pages/Mobile";
 
 // 驾驶舱页面体积较大（嵌入 Axure 原型），使用懒加载分割代码块
 const Cockpit = lazy(() => import("@/pages/Cockpit"));
+const CockpitDraft = lazy(() => import("@/pages/Cockpit/Draft"));
 
 export default function App() {
   return (
@@ -40,6 +41,14 @@ export default function App() {
             element={
               <Suspense fallback={<div className="flex items-center justify-center h-screen text-gray-400">加载中…</div>}>
                 <Cockpit />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/cockpit-draft"
+            element={
+              <Suspense fallback={<div className="flex items-center justify-center h-screen text-gray-400">加载中…</div>}>
+                <CockpitDraft />
               </Suspense>
             }
           />

@@ -16,6 +16,13 @@ export const menuData: MenuItem[] = [
     hasContent: true
   },
   {
+    id: 'cockpit-draft',
+    name: '能源驾驶舱-设计稿',
+    icon: 'FileText',
+    path: '/cockpit-draft',
+    hasContent: true
+  },
+  {
     id: 'realtime',
     name: '实时数据',
     icon: 'BarChart2',
