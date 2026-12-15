@@ -20,9 +20,7 @@ import RealtimeAlarm from "@/pages/Alarm/RealtimeAlarm";
 import HistoryAlarm from "@/pages/Alarm/HistoryAlarm";
 import AlarmConfig from "@/pages/Alarm/AlarmConfig";
 import HistoryData from "@/pages/Realtime/HistoryData";
-import EnergyReport from "@/pages/Report/EnergyReport";
-import ManualEntry from "@/pages/Report/ManualEntry";
-import MobileEnergyReport from "@/pages/Report/MobileEnergyReport";
+import ReportPrototype from "@/pages/Report/ReportPrototype";
 import Mobile from "@/pages/Mobile";
 
 // 驾驶舱页面体积较大（嵌入 Axure 原型），使用懒加载分割代码块
@@ -70,9 +68,10 @@ export default function App() {
           <Route path="/alarm/realtime" element={<RealtimeAlarm />} />
           <Route path="/alarm/history" element={<HistoryAlarm />} />
           <Route path="/alarm/config" element={<AlarmConfig />} />
-          <Route path="/report/energy" element={<EnergyReport />} />
-          <Route path="/report/mobile-energy" element={<MobileEnergyReport />} />
-          <Route path="/report/manual" element={<ManualEntry />} />
+          <Route path="/report/energy" element={<ReportPrototype />} />
+          <Route path="/report/custom" element={<ReportPrototype />} />
+          <Route path="/report/mobile-energy" element={<ReportPrototype />} />
+          <Route path="/report/manual" element={<ReportPrototype />} />
           <Route path="/mobile" element={<Mobile />} />
         </Route>
       </Routes>

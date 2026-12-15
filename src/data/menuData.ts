@@ -55,6 +55,7 @@ export const menuData: MenuItem[] = [
     hasContent: true,
     children: [
       { id: 'report-energy', name: '用能报表', path: '/report/energy', icon: 'BarChart3', hasContent: true },
+      { id: 'report-custom', name: '定制化报表', path: '/report/custom', icon: 'FileText', hasContent: true },
       { id: 'report-mobile-energy', name: '移动端报表', path: '/report/mobile-energy', icon: 'Smartphone', hasContent: true },
       { id: 'report-manual', name: '手工录入（宏奥）', path: '/report/manual', icon: 'Edit3', hasContent: true }
     ]
