@@ -33,19 +33,20 @@ interface NodeData {
   id: string;
   name: string;
   current: number;
-  previous: number;
+  yoyPrevious: number;
+  momPrevious: number;
   productionEnergy: number;
   standbyEnergy: number;
   output: number;
 }
 
 const mockDataMap: Record<string, NodeData> = {
-  'factory-1': { id: 'factory-1', name: '宏奥厂区', current: 10594.19, previous: 16586.32, productionEnergy: 8475.35, standbyEnergy: 2118.84, output: 1250 },
-  'workshop-1': { id: 'workshop-1', name: '涂装车间', current: 3990.5, previous: 2729.65, productionEnergy: 3192.4, standbyEnergy: 798.1, output: 420 },
-  'workshop-2': { id: 'workshop-2', name: '数控车间', current: 2728, previous: 1800, productionEnergy: 2182.4, standbyEnergy: 545.6, output: 380 },
-  'workshop-5': { id: 'workshop-5', name: '冲压车间', current: 3694.25, previous: 2540.31, productionEnergy: 2955.4, standbyEnergy: 738.85, output: 350 },
-  'workshop-6': { id: 'workshop-6', name: 'V80车间', current: 2345.78, previous: 1890.23, productionEnergy: 1876.62, standbyEnergy: 469.16, output: 280 },
-  'workshop-7': { id: 'workshop-7', name: '集成车间', current: 1890.34, previous: 1560.78, productionEnergy: 1512.27, standbyEnergy: 378.07, output: 220 },
+  'factory-1': { id: 'factory-1', name: '宏奥厂区', current: 10594.19, yoyPrevious: 16586.32, momPrevious: 11128.65, productionEnergy: 8475.35, standbyEnergy: 2118.84, output: 1250 },
+  'workshop-1': { id: 'workshop-1', name: '涂装车间', current: 3990.5, yoyPrevious: 2729.65, momPrevious: 3728.4, productionEnergy: 3192.4, standbyEnergy: 798.1, output: 420 },
+  'workshop-2': { id: 'workshop-2', name: '数控车间', current: 2728, yoyPrevious: 1800, momPrevious: 2560.5, productionEnergy: 2182.4, standbyEnergy: 545.6, output: 380 },
+  'workshop-5': { id: 'workshop-5', name: '冲压车间', current: 3694.25, yoyPrevious: 2540.31, momPrevious: 3912.8, productionEnergy: 2955.4, standbyEnergy: 738.85, output: 350 },
+  'workshop-6': { id: 'workshop-6', name: 'V80车间', current: 2345.78, yoyPrevious: 1890.23, momPrevious: 2196.42, productionEnergy: 1876.62, standbyEnergy: 469.16, output: 280 },
+  'workshop-7': { id: 'workshop-7', name: '集成车间', current: 1890.34, yoyPrevious: 1560.78, momPrevious: 1832.16, productionEnergy: 1512.27, standbyEnergy: 378.07, output: 220 },
 };
 
 function TreeNodeItem({
@@ -80,19 +81,11 @@ function TreeNodeItem({
 
   if (searchTerm && !hasMatchingDescendant) return null;
 
-  const getAllChildIds = (n: TreeNode): string[] => {
-    const ids: string[] = [n.id];
-    n.children.forEach(child => ids.push(...getAllChildIds(child)));
-    return ids;
-  };
-
   const handleCheck = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
-      const allIds = getAllChildIds(node);
-      setCheckedIds(prev => Array.from(new Set([...prev, ...allIds])));
+      setCheckedIds(prev => [...prev, node.id]);
     } else {
-      const allIds = getAllChildIds(node);
-      setCheckedIds(prev => prev.filter(id => !allIds.includes(id)));
+      setCheckedIds(prev => prev.filter(id => id !== node.id));
     }
   };
 
@@ -171,10 +164,14 @@ export default function YoyMomAnalysis() {
   const filteredData = useMemo(() => {
     return checkedIds
       .filter(id => mockDataMap[id])
-      .map(id => ({
-        ...mockDataMap[id],
-      }));
-  }, [checkedIds]);
+      .map(id => {
+        const data = mockDataMap[id];
+        return {
+          ...data,
+          previous: compareType === 'yoy' ? data.yoyPrevious : data.momPrevious,
+        };
+      });
+  }, [checkedIds, compareType]);
 
   const chartData = useMemo(() => {
     return filteredData.map(d => ({
@@ -198,6 +195,8 @@ export default function YoyMomAnalysis() {
 
   const currentEnergy = energyTypes.find(e => e.value === selectedEnergy);
   const unit = currentEnergy?.unit || 'kW·h';
+  const compareLabel = compareType === 'yoy' ? '同比' : '环比';
+  const previousLabel = compareType === 'yoy' ? '同期' : '上期';
 
   const formatNumber = (num: number) => {
     return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -241,7 +240,7 @@ export default function YoyMomAnalysis() {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h1 className="text-xl font-bold text-gray-800">同环比分析</h1>
-                <p className="text-sm text-gray-500 mt-1">对比分析能源节点同/环比数据</p>
+                <p className="text-sm text-gray-500 mt-1">对比分析能源节点{compareLabel}数据</p>
               </div>
             </div>
 
@@ -324,7 +323,7 @@ export default function YoyMomAnalysis() {
 
           <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-semibold text-gray-800">能耗对比图</h2>
+              <h2 className="text-sm font-semibold text-gray-800">{compareLabel}能耗对比图</h2>
               <div className="flex items-center gap-4 text-xs">
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#1d90ff' }} />
@@ -332,7 +331,7 @@ export default function YoyMomAnalysis() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#a78bfa' }} />
-                  <span className="text-gray-700">同期</span>
+                  <span className="text-gray-700">{previousLabel}</span>
                 </div>
               </div>
             </div>
@@ -363,7 +362,7 @@ export default function YoyMomAnalysis() {
                   }}
                 />
                 <Bar dataKey="current" fill="#1d90ff" name="本期" radius={[4, 4, 0, 0]} maxBarSize={60} />
-                <Bar dataKey="previous" fill="#a78bfa" name="同期" radius={[4, 4, 0, 0]} maxBarSize={60} />
+                <Bar dataKey="previous" fill="#a78bfa" name={previousLabel} radius={[4, 4, 0, 0]} maxBarSize={60} />
               </RechartsBarChart>
             </ResponsiveContainer>
           </div>
@@ -380,8 +379,8 @@ export default function YoyMomAnalysis() {
                   <th className="px-4 py-3 text-center font-semibold text-white">生产能耗({unit})</th>
                   <th className="px-4 py-3 text-center font-semibold text-white">待机能耗({unit})</th>
                   <th className="px-4 py-3 text-center font-semibold text-white">产量</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">同期能耗({unit})</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">{compareType === 'yoy' ? '同比' : '环比'}(%)</th>
+                  <th className="px-4 py-3 text-center font-semibold text-white">{previousLabel}能耗({unit})</th>
+                  <th className="px-4 py-3 text-center font-semibold text-white">{compareLabel}(%)</th>
                 </tr>
               </thead>
               <tbody>
