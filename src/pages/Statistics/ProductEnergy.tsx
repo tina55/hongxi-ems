@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { TreeNav } from '@/components/TreeNav/TreeNav';
 import { Search, Download, Calendar } from 'lucide-react';
 import {
@@ -9,7 +9,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Line,
 } from 'recharts';
 import { useTreeStore } from '@/store/treeStore';
 import { treeData } from '@/data/treeData';
@@ -25,24 +24,17 @@ const energyTypes = [
   { value: 'heat', label: '热量', unit: 'GJ/t' },
 ];
 
-const avgLastMonth = 19863.8;
-
 const generateChartData = () => {
-  const data: { date: string; fullDate: string; unitConsumption: number; lastMonthUnitConsumption: number; lastMonthAvg: number }[] = [];
+  const data: { date: string; fullDate: string; unitConsumption: number }[] = [];
   const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
   for (let i = 0; i < 31; i++) {
     const date = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
     const day = String(date.getDate()).padStart(2, '0');
-    const lastMonthValue = 18000 + Math.random() * 8000;
-    const currentValue = Math.random() > 0.3 ? lastMonthValue * (0.7 + Math.random() * 0.5) : 0;
+    const currentValue = 18000 + Math.random() * 8000;
     data.push({
       date: day,
-      fullDate: `${year}-${month}-${day}`,
+      fullDate: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${day}`,
       unitConsumption: Math.round(currentValue * 100) / 100,
-      lastMonthUnitConsumption: Math.round(lastMonthValue * 100) / 100,
-      lastMonthAvg: avgLastMonth,
     });
   }
   return data.reverse();
@@ -90,15 +82,25 @@ export default function ProductEnergy() {
 
   const currentEnergy = energyTypes.find(e => e.value === selectedEnergy);
   const unit = currentEnergy?.unit || 'kW·h/t';
+  const totalUnit = unit.split('/')[0];
 
-  const tableData = chartData.map(item => ({
-    date: item.fullDate,
-    node: currentNodeName,
-    productValue: Math.floor(Math.random() * 100) + 50,
-    energy: item.unitConsumption,
-    effectiveEnergy: Math.round(item.unitConsumption * 0.9 * 100) / 100,
-    actualUnit: '--',
-  }));
+  const tableData = useMemo(
+    () =>
+      chartData.map((item, index) => {
+        const productValue = 80 + ((index * 17) % 60);
+        return {
+          date: item.fullDate,
+          node: currentNodeName,
+          productValue,
+          unitConsumption: item.unitConsumption,
+          totalEnergy: item.unitConsumption * productValue,
+        };
+      }),
+    [currentNodeName]
+  );
+
+  const formatNumber = (num: number) =>
+    num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -169,10 +171,6 @@ export default function ProductEnergy() {
                   <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#10b981' }} />
                   <span className="text-gray-700">单耗</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#d97706' }} />
-                  <span className="text-gray-700">上月单耗</span>
-                </div>
               </div>
               <div className="text-sm text-gray-500 mb-1">{unit}</div>
               <ResponsiveContainer width="100%" height={350}>
@@ -199,60 +197,46 @@ export default function ProductEnergy() {
                       borderRadius: '8px',
                       fontSize: '12px'
                     }}
-                    formatter={(value: number, name: string) => [
+                    formatter={(value: number) => [
                       `${value.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} ${unit}`,
-                      name === 'unitConsumption' ? '单耗' : '上月单耗'
+                      '单耗'
                     ]}
                   />
                   <Bar dataKey="unitConsumption" fill="#10b981" name="单耗" radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="lastMonthUnitConsumption" fill="#d97706" name="上月单耗" radius={[2, 2, 0, 0]} />
-                  <Line
-                    type="line"
-                    dataKey="lastMonthAvg"
-                    stroke="#fbbf24"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    dot={false}
-                    isAnimationActive={false}
-                    name="上月平均值"
-                  />
                 </RechartsBarChart>
               </ResponsiveContainer>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-gray-800">明细数据</h2>
+              <span className="text-xs text-gray-400">
+                共 {tableData.length} 天 · 单耗 = 总能耗 / 产量
+              </span>
+            </div>
+            <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+              <table className="w-full text-sm min-w-[760px]">
+                <thead className="sticky top-0 z-10">
                   <tr style={{ backgroundColor: '#2c5bb5' }}>
-                    <th className="px-6 py-3 text-center font-semibold text-white">日期</th>
-                    <th className="px-6 py-3 text-center font-semibold text-white">能源节点</th>
-                    <th className="px-6 py-3 text-center font-semibold text-white">产量</th>
-                    <th className="px-6 py-3 text-center font-semibold text-white">能耗</th>
-                    <th className="px-6 py-3 text-center font-semibold text-white">有效能耗</th>
-                    <th className="px-6 py-3 text-center font-semibold text-white">实际单耗</th>
+                    <th className="px-4 py-3 text-center font-semibold text-white whitespace-nowrap">序号</th>
+                    <th className="px-4 py-3 text-center font-semibold text-white whitespace-nowrap">日期</th>
+                    <th className="px-4 py-3 text-left font-semibold text-white whitespace-nowrap">能源节点</th>
+                    <th className="px-4 py-3 text-right font-semibold text-white whitespace-nowrap">产量(t)</th>
+                    <th className="px-4 py-3 text-right font-semibold text-white whitespace-nowrap">总能耗({totalUnit})</th>
+                    <th className="px-4 py-3 text-right font-semibold text-white whitespace-nowrap">单耗({unit})</th>
                   </tr>
                 </thead>
                 <tbody>
                   {tableData.map((row, idx) => (
-                    <tr key={idx} className={idx === 0 ? 'border-b border-gray-200' : 'border-b border-gray-200'}>
-                      <td className="px-6 py-4 text-center text-gray-600">
-                        {row.date}
-                      </td>
-                      <td className="px-6 py-4 text-center text-gray-800 font-medium">
-                        {row.node}
-                      </td>
-                      <td className="px-6 py-4 text-center font-mono text-gray-800">
-                        {row.productValue}
-                      </td>
-                      <td className="px-6 py-4 text-center font-mono text-gray-800">
-                        {row.energy.toFixed(2)}
-                      </td>
-                      <td className="px-6 py-4 text-center font-mono text-gray-800">
-                        {row.effectiveEnergy.toFixed(2)}
-                      </td>
-                      <td className="px-6 py-4 text-center text-gray-500">
-                        {row.actualUnit}
-                      </td>
+                    <tr
+                      key={row.date}
+                      className="border-b border-gray-100 last:border-0 hover:bg-blue-50/50 transition-colors"
+                    >
+                      <td className="px-4 py-3 text-center text-gray-400">{idx + 1}</td>
+                      <td className="px-4 py-3 text-center text-gray-600 whitespace-nowrap">{row.date}</td>
+                      <td className="px-4 py-3 text-left text-gray-800 font-medium whitespace-nowrap">{row.node}</td>
+                      <td className="px-4 py-3 text-right font-mono text-gray-600">{row.productValue}</td>
+                      <td className="px-4 py-3 text-right font-mono text-gray-800">{formatNumber(row.totalEnergy)}</td>
+                      <td className="px-4 py-3 text-right font-mono text-gray-800">{formatNumber(row.unitConsumption)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -8,7 +8,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { Search, Download, Calendar, ChevronRight, ChevronDown, Building2 } from 'lucide-react';
+import { Search, Download, Calendar, ChevronRight, ChevronDown, ChevronUp, ChevronsUpDown, Building2 } from 'lucide-react';
 import { treeData } from '@/data/treeData';
 import type { TreeNode } from '@/types/tree';
 
@@ -144,6 +144,47 @@ function TreeNodeItem({
   );
 }
 
+function SortableTh({
+  label,
+  column,
+  subLabel,
+  align = 'right',
+  sortKey,
+  sortOrder,
+  onSort,
+}: {
+  label: string;
+  column: string;
+  subLabel?: string;
+  align?: 'left' | 'right' | 'center';
+  sortKey: string;
+  sortOrder: 'asc' | 'desc';
+  onSort: (key: string) => void;
+}) {
+  const justify = align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start';
+  const textAlign = align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left';
+
+  return (
+    <th className="px-3 py-2.5 font-semibold text-white whitespace-nowrap">
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={`w-full inline-flex items-center ${justify} gap-1 hover:text-blue-100 transition-colors`}
+      >
+        <span>{label}</span>
+        {sortKey === column ? (
+          sortOrder === 'asc' ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />
+        ) : (
+          <ChevronsUpDown className="w-3.5 h-3.5 opacity-50" />
+        )}
+      </button>
+      {subLabel && (
+        <div className={`text-[11px] font-normal text-blue-100/90 mt-0.5 ${textAlign}`}>{subLabel}</div>
+      )}
+    </th>
+  );
+}
+
 export default function YoyMomAnalysis() {
   const [compareType, setCompareType] = useState<'yoy' | 'mom'>('yoy');
   const [selectedEnergy, setSelectedEnergy] = useState('all');
@@ -152,6 +193,8 @@ export default function YoyMomAnalysis() {
   const [searchTerm, setSearchTerm] = useState('');
   const [checkedIds, setCheckedIds] = useState<string[]>(['factory-1', 'workshop-1', 'workshop-2', 'workshop-5']);
   const [expandedIds, setExpandedIds] = useState<string[]>(['factory-1']);
+  const [sortKey, setSortKey] = useState('');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const handleSearch = () => {
     console.log('查询', { compareType, selectedEnergy, selectedDateType, selectedDate, checkedIds });
@@ -159,6 +202,15 @@ export default function YoyMomAnalysis() {
 
   const handleExport = () => {
     console.log('导出');
+  };
+
+  const handleSort = (key: string) => {
+    if (sortKey === key) {
+      setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortOrder('desc');
+    }
   };
 
   const filteredData = useMemo(() => {
@@ -182,16 +234,45 @@ export default function YoyMomAnalysis() {
   }, [filteredData]);
 
   const tableData = useMemo(() => {
-    return filteredData.map(d => ({
-      name: d.name,
-      current: d.current,
-      previous: d.previous,
-      productionEnergy: d.productionEnergy,
-      standbyEnergy: d.standbyEnergy,
-      output: d.output,
-      percent: ((d.current - d.previous) / d.previous * 100).toFixed(2)
-    }));
+    return filteredData.map(d => {
+      const diff = d.current - d.previous;
+      return {
+        id: d.id,
+        name: d.name,
+        current: d.current,
+        previous: d.previous,
+        diff,
+        percent: d.previous === 0 ? 0 : (diff / d.previous) * 100,
+      };
+    });
   }, [filteredData]);
+
+  const sortedTableData = useMemo(() => {
+    if (!sortKey) return tableData;
+    return [...tableData].sort((a, b) => {
+      const aVal = a[sortKey as keyof typeof a];
+      const bVal = b[sortKey as keyof typeof b];
+      if (typeof aVal !== 'number' || typeof bVal !== 'number') return 0;
+      return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
+    });
+  }, [tableData, sortKey, sortOrder]);
+
+  // 对比周期的具体日期，用于表头说明
+  const periodLabels = useMemo(() => {
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (selectedDateType === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
+      const current = new Date(`${selectedDate}T00:00:00`);
+      const previous = new Date(current);
+      if (compareType === 'yoy') previous.setFullYear(previous.getFullYear() - 1);
+      else previous.setDate(previous.getDate() - 1);
+      return { current: fmt(current), previous: fmt(previous) };
+    }
+    return {
+      current: selectedDate || '本期',
+      previous: compareType === 'yoy' ? '去年同期' : '上一周期',
+    };
+  }, [selectedDate, selectedDateType, compareType]);
 
   const currentEnergy = energyTypes.find(e => e.value === selectedEnergy);
   const unit = currentEnergy?.unit || 'kW·h';
@@ -368,39 +449,87 @@ export default function YoyMomAnalysis() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h2 className="text-sm font-semibold text-gray-800">详细数据</h2>
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-gray-800">详细数据</h2>
+                <span className="text-xs text-gray-400">共 {tableData.length} 个节点</span>
+              </div>
+              <div className="text-xs text-gray-500">
+                对比口径：{periodLabels.current} 对比 {periodLabels.previous}
+              </div>
             </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr style={{ backgroundColor: '#2c5bb5' }}>
-                  <th className="px-4 py-3 text-center font-semibold text-white">能源节点</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">本期能耗({unit})</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">生产能耗({unit})</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">待机能耗({unit})</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">产量</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">{previousLabel}能耗({unit})</th>
-                  <th className="px-4 py-3 text-center font-semibold text-white">{compareLabel}(%)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tableData.map((row, idx) => (
-                  <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                    <td className="px-4 py-3 text-center text-gray-800 font-medium">{row.name}</td>
-                    <td className="px-4 py-3 text-center font-mono text-gray-800">{formatNumber(row.current)}</td>
-                    <td className="px-4 py-3 text-center font-mono text-gray-800">{formatNumber(row.productionEnergy)}</td>
-                    <td className="px-4 py-3 text-center font-mono text-gray-800">{formatNumber(row.standbyEnergy)}</td>
-                    <td className="px-4 py-3 text-center font-mono text-gray-800">{row.output}</td>
-                    <td className="px-4 py-3 text-center font-mono text-gray-600">{formatNumber(row.previous)}</td>
-                    <td className={`px-4 py-3 text-center font-mono ${
-                      parseFloat(row.percent) >= 0 ? 'text-emerald-500' : 'text-red-500'
-                    }`}>
-                      {row.percent}
-                    </td>
+            <div className="overflow-x-auto max-h-[460px] overflow-y-auto">
+              <table className="w-full text-sm min-w-[860px]">
+                <thead className="sticky top-0 z-10">
+                  <tr style={{ backgroundColor: '#2c5bb5' }}>
+                    <th className="px-3 py-2.5 text-center font-semibold text-white whitespace-nowrap">序号</th>
+                    <th className="px-3 py-2.5 text-left font-semibold text-white whitespace-nowrap">能源节点</th>
+                    <SortableTh
+                      label={`本期能耗(${unit})`}
+                      column="current"
+                      sortKey={sortKey}
+                      sortOrder={sortOrder}
+                      onSort={handleSort}
+                    />
+                    <SortableTh
+                      label={`${previousLabel}能耗(${unit})`}
+                      column="previous"
+                      sortKey={sortKey}
+                      sortOrder={sortOrder}
+                      onSort={handleSort}
+                    />
+                    <SortableTh
+                      label={`变化量(${unit})`}
+                      column="diff"
+                      sortKey={sortKey}
+                      sortOrder={sortOrder}
+                      onSort={handleSort}
+                    />
+                    <SortableTh
+                      label={`${compareLabel}(%)`}
+                      column="percent"
+                      sortKey={sortKey}
+                      sortOrder={sortOrder}
+                      onSort={handleSort}
+                    />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {sortedTableData.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-16 text-center text-sm text-gray-400">
+                        暂无数据，请在左侧勾选能源节点
+                      </td>
+                    </tr>
+                  ) : (
+                    sortedTableData.map((row, idx) => {
+                      const up = row.percent > 0;
+                      const down = row.percent < 0;
+                      const diffClass = row.diff > 0 ? 'text-red-500' : row.diff < 0 ? 'text-emerald-500' : 'text-gray-500';
+                      const percentClass = up ? 'text-red-500' : down ? 'text-emerald-500' : 'text-gray-500';
+
+                      return (
+                        <tr
+                          key={row.id}
+                          className="border-b border-gray-100 last:border-0 hover:bg-blue-50/50 transition-colors"
+                        >
+                          <td className="px-3 py-3 text-center text-gray-400">{idx + 1}</td>
+                          <td className="px-3 py-3 text-left font-medium text-gray-800 whitespace-nowrap">{row.name}</td>
+                          <td className="px-3 py-3 text-right font-mono text-gray-800">{formatNumber(row.current)}</td>
+                          <td className="px-3 py-3 text-right font-mono text-gray-600">{formatNumber(row.previous)}</td>
+                          <td className={`px-3 py-3 text-right font-mono ${diffClass}`}>
+                            {row.diff > 0 ? '+' : ''}{formatNumber(row.diff)}
+                          </td>
+                          <td className={`px-3 py-3 text-right font-mono ${percentClass}`}>
+                            {up ? '↑' : down ? '↓' : ''} {row.percent > 0 ? '+' : ''}{row.percent.toFixed(2)}%
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
